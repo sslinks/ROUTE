@@ -1,0 +1,1308 @@
+<!DOCTYPE html>
+<html>
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SSL Route</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1E3A5F">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+
+<style>
+:root{--ink:#1F2D3D;--navy:#1E3A5F;--mut:#66758A;--line:#D8DEE6;--bg:#F3F4F6;--card:#fff;--blue:#1E5BB8;--green:#2F7D46;--red:#B42318;--amber:#8A5300;--orange:#C4510B}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 "Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.top{background:var(--navy);color:#fff;padding:10px 18px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:5}
+.top b{font-size:17px;letter-spacing:.2px}
+.top .sub{font-size:12px;color:#C7D3E3;margin-left:6px}
+.badge{font-size:11px;font-weight:700;padding:2px 7px;border-radius:3px;background:#F2C94C;color:#3B2F00;margin-left:6px}
+.top select{background:#2C4A73;color:#fff;border:1px solid #46658F;border-radius:4px;min-height:34px;padding:0 8px}
+.top button{background:none;border:1px solid #5B7598;color:#fff;border-radius:4px;min-height:34px;padding:0 12px}
+.wrap{max-width:1200px;margin:0 auto;padding:0 16px 90px}
+.tabs{display:flex;gap:0;flex-wrap:wrap;margin:0 -16px 16px;padding:0 16px;background:#fff;border-bottom:1px solid var(--line)}
+.pill{min-height:44px;padding:0 16px;border:0;border-bottom:3px solid transparent;background:none;font-weight:600;font-size:14px;color:var(--mut)}
+.pill.on{color:var(--navy);border-bottom-color:var(--navy)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:14px 16px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0;border:1px solid var(--line);border-radius:4px;margin-bottom:10px}
+.kpis .kpi{padding:10px 14px;border-right:1px solid var(--line)}
+.kpis .kpi:last-child{border-right:0}
+.kpi .v{font-size:24px;font-weight:600;color:var(--navy);font-variant-numeric:tabular-nums}
+.card.kpi .v{font-size:24px}
+.kpi .l{font-size:12px;color:var(--mut)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:14px;align-items:start}
+h2{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--navy);margin:-2px 0 12px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.mut{color:var(--mut);font-size:12.5px}
+.row{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
+.btn{min-height:44px;border-radius:4px;border:0;font-weight:600;font-size:14px;padding:0 16px}
+.b-blue{background:var(--blue);color:#fff}.b-green{background:var(--green);color:#fff}.b-red{background:#fff;color:var(--red);border:1px solid #D9A39C}
+.b-orange{background:var(--orange);color:#fff}.b-plain{background:#fff;border:1px solid #C3CBD6}
+.b-dis{background:#E4E8EE;color:#6B7A90}
+.link{background:none;border:0;padding:0;color:var(--blue);font-weight:600;font-size:13px}
+.more{margin-top:8px;text-align:right}
+.full{width:100%}
+.hold{background:#FCEBE9;color:#8F1D12;border-radius:4px;padding:10px 12px;font-size:13px;margin:8px 0}
+.tag{display:inline-block;font-size:11px;font-weight:600;padding:1px 7px;border-radius:3px;background:#EDF0F4;color:var(--mut)}
+.t-ok{background:#E4F2E8;color:#1E5E33}.t-bad{background:#FCEBE9;color:#8F1D12}.t-warn{background:#FFF2D9;color:var(--amber)}.t-blue{background:#E6EEFA;color:#1B4687}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid #E6EAEF;vertical-align:top}
+th{font-size:12px;font-weight:600;color:var(--mut);background:#F6F7F9;border-bottom:1px solid var(--line)}
+tr.sec td{background:#F6F7F9;font-weight:600;font-size:12px;color:var(--mut)}
+tr.tot td{font-weight:600;border-top:1px solid var(--line)}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+input[type=text],input[type=number],input[type=password],input[type=date],select,textarea{min-height:40px;border:1px solid #C3CBD6;border-radius:4px;padding:0 10px;background:#fff;font-size:15px}
+textarea{padding:10px;width:100%}
+label.f{display:block;font-size:12px;font-weight:600;color:var(--mut);margin:10px 0 4px}
+.opt{display:flex;gap:6px;flex-wrap:wrap}
+.opt button{min-height:38px;padding:0 12px;border-radius:4px;border:1px solid #C3CBD6;background:#fff;font-size:13px;font-weight:600}
+.opt button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.stop{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;background:#fff;border:1px solid var(--line);border-radius:4px;padding:12px;margin-bottom:8px}
+.num{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:13px;color:#fff;background:var(--navy)}
+.toast{position:fixed;left:12px;right:12px;bottom:16px;background:var(--navy);color:#fff;border-radius:4px;padding:12px 14px;display:none;z-index:9;max-width:600px;margin:0 auto}
+.err{background:var(--red)}
+.login{max-width:360px;margin:12vh auto;padding:24px}
+.bar{height:8px;background:#EDF0F4;border-radius:2px;overflow:hidden}.bar i{display:block;height:8px;border-radius:2px}
+@media(max-width:600px){.wrap{padding:0 10px 90px}.tabs{margin:0 -10px 12px;padding:0 6px}.pill{padding:0 10px}.kpi .v{font-size:20px}.cols{grid-template-columns:1fr}.kpis .kpi{border-right:0;border-bottom:1px solid var(--line)}}
+.wrap>#view:first-child{margin-top:14px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast" class="toast"></div>
+<script>
+{
+const $ = (s, el = document) => el.querySelector(s);
+const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const inr = (n) => (n < 0 ? '−' : '') + '₹' + Math.abs(Math.round(+n || 0)).toLocaleString('en-IN');
+const lakh = (n) => n >= 1e7 ? '₹' + (n / 1e7).toFixed(2) + ' Cr' : n >= 1e5 ? '₹' + (n / 1e5).toFixed(2) + 'L' : inr(n);
+const OFFICE = [13.0465, 80.2127];
+const MAPS = 'https:\/\/www.google.com/maps/'; // no double slash: Apps Script strips text after it
+let S = { token: null, me: null, as: '', data: null, tab: '', ui: {} };
+
+/* 15 Dec 2026: the same screens run from the script link (google.script.run) or as the installed phone app (GitHub Pages, fetch).
+   The phone app keeps the login on the phone and shows the last loaded screens when there is no network. */
+const IN_GAS = !!(window.google && google.script && google.script.run);
+const API_URL = 'https:\/\/script.google.com/macros/s/AKfycbzXeprxxiLCX8yDMP5m0IgZ7WwShYBGhL9za2x0W1rW5WLBLLSLVK4w_okANAmB6eoO/exec';
+const ST = (() => { const s = IN_GAS ? window.sessionStorage : window.localStorage; return { get: (k) => { try { return s.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { s.setItem(k, v); } catch (e) {} }, del: (k) => { try { s.removeItem(k); } catch (e) {} } }; })();
+const READS = ['boot', 'poList', 'readyBill', 'salesChart', 'savings', 'transList', 'partyList'];
+function rcKey(fn, args) { return 'route_rc|' + fn + '|' + JSON.stringify(args.slice(1)); }
+function call(fn, ...args) {
+  if (IN_GAS) return new Promise((res, rej) => { const r = google.script.run.withSuccessHandler(res).withFailureHandler(rej); r[fn](...args); });
+  const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), fn === 'transPhoto' || fn === 'savePO' || fn === 'delPhoto' ? 120000 : 30000);
+  return fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn, args }), redirect: 'follow', signal: ctl.signal })
+    .then((r) => { clearTimeout(tm); if (!r.ok) throw new Error('net'); return r.json(); })
+    .then((j) => { if (!j.ok) { const e = new Error(j.error); e.server = true; throw e; } S.offline = false; if (READS.indexOf(fn) >= 0) { try { localStorage.setItem(rcKey(fn, args), JSON.stringify({ at: Date.now(), r: j.result })); } catch (e) {} } return j.result; })
+    .catch((e) => {
+      clearTimeout(tm); if (e.server) throw e;
+      if (READS.indexOf(fn) >= 0) { let c = null; try { c = JSON.parse(localStorage.getItem(rcKey(fn, args)) || 'null'); } catch (x) {} if (c) { S.offline = new Date(c.at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }); setTimeout(offBar, 0); return c.r; } }
+      throw new Error('No network. This needs the internet – try again when you have signal.');
+    });
+}
+function offBar() { let b = document.getElementById('offbar'); if (!S.offline) { if (b) b.remove(); return; } if (!b) { b = document.createElement('div'); b.id = 'offbar'; b.style.cssText = 'position:sticky;top:0;z-index:8;background:#FFF2D9;color:#8A5300;font-size:13px;font-weight:600;padding:8px 14px;text-align:center'; document.body.prepend(b); } b.textContent = 'No network – showing what was saved on ' + S.offline + '. Changes need the internet.'; }
+window.addEventListener('online', () => { if (S.offline && S.token) { S.offline = false; offBar(); load(); } });
+function toast(msg, bad) { const t = $('#toast'); t.textContent = msg; t.className = 'toast' + (bad ? ' err' : ''); t.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => (t.style.display = 'none'), bad ? 6000 : 3500); }
+function fail(e) { toast((e && e.message) || String(e), true); if (/log in again/i.test(String(e && e.message))) logout(); }
+function gps() {
+  return new Promise((res) => {
+    if (!navigator.geolocation) return res({});
+    navigator.geolocation.getCurrentPosition((p) => res({ lat: p.coords.latitude, lng: p.coords.longitude, acc: Math.round(p.coords.accuracy) }), () => res({}), { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 });
+  });
+}
+function pinDialog() {
+  const d = document.createElement('div');
+  d.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:20;display:flex;align-items:center;justify-content:center;padding:16px';
+  d.innerHTML = '<div class="card" style="max-width:340px;width:100%;margin:0"><h2>Change owner PIN</h2>'
+    + '<label class="f" for="pinOld">Current PIN</label><input id="pinOld" type="password" inputmode="numeric" autocomplete="current-password" style="width:100%">'
+    + '<label class="f" for="pinNew">New PIN (4 to 8 digits)</label><input id="pinNew" type="password" inputmode="numeric" autocomplete="new-password" style="width:100%">'
+    + '<label class="f" for="pinNew2">New PIN again</label><input id="pinNew2" type="password" inputmode="numeric" autocomplete="new-password" style="width:100%">'
+    + '<p class="mut" id="pinMsg" style="min-height:18px"></p><div class="row" style="justify-content:flex-end"><button class="btn b-plain" id="pinCancel">Cancel</button><button class="btn b-blue" id="pinSave">Save new PIN</button></div></div>';
+  document.body.append(d);
+  const q = (s) => d.querySelector(s), msg = (t) => { q('#pinMsg').textContent = t; };
+  q('#pinOld').focus();
+  q('#pinCancel').onclick = () => d.remove();
+  q('#pinSave').onclick = async () => {
+    const o = q('#pinOld').value.trim(), n = q('#pinNew').value.trim(), n2 = q('#pinNew2').value.trim();
+    if (!/^\d{4,8}$/.test(n)) return msg('The new PIN must be 4 to 8 digits.');
+    if (n !== n2) return msg('The two new PINs do not match.');
+    q('#pinSave').disabled = true; msg('Saving…');
+    try { const r = await call('changeOwnerPin', S.token, o, n); d.remove(); toast(r); } catch (e) { q('#pinSave').disabled = false; msg((e && e.message) || String(e)); }
+  };
+}
+function logout() { if (S.q && S.q.length && !confirm(S.q.length + ' entr' + (S.q.length > 1 ? 'ies are' : 'y is') + ' still saved only on this phone. Log out anyway? They upload when you log in again.')) return; ST.del('route_tok'); ST.del('route_me'); try { Object.keys(localStorage).filter((k) => k.indexOf('route_rc|') === 0).forEach((k) => localStorage.removeItem(k)); } catch (e) {} S = { token: null, me: null, as: '', data: null, tab: '', ui: {} }; render(); }
+
+/* ---------------- login ---------------- */
+function loginView() {
+  const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'C', '0', '⌫'];
+  return `<div class="card login"><h2 style="font-size:22px">SSL Route</h2><p class="mut">Enter your PIN. Type it, or tap the numbers below.</p>
+    <input id="pin" type="tel" inputmode="numeric" autocomplete="off" maxlength="8" style="width:100%;font-size:26px;letter-spacing:8px;text-align:center;-webkit-text-security:disc;border:2px solid var(--line);border-radius:10px;padding:10px;background:#fff" aria-label="PIN">
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px">${keys.map((k) => `<button type="button" class="btn" data-key="${k}" style="min-height:52px;font-size:22px;background:#EEF1F5;border:0;border-radius:10px">${k}</button>`).join('')}</div>
+    <button class="btn b-blue full" style="margin-top:12px" id="go">Log in</button></div>`;
+}
+async function doLogin() {
+  const pin = $('#pin').value; if (!pin) return;
+  try { const r = await call('login', pin); S.token = r.token; S.me = r; S.staffList = r.staff; ST.set('route_tok', r.token); ST.set('route_me', JSON.stringify(r)); await load(); } catch (e) { fail(e); }
+}
+async function load() {
+  try { S.data = await call('boot', S.token, S.as); S.tab = S.tab || defaultTab(); render(); } catch (e) { fail(e); }
+}
+function defaultTab() { const r = S.data.me.role; return r === 'owner' ? 'board' : r === 'office' ? 'pos' : r === 'delivery' ? 'mine' : r === 'orders' ? 'plan' : r === 'accounts' ? 'ready' : 'none'; }
+
+/* ---------------- shell ---------------- */
+function render() {
+  const app = $('#app');
+  if (!S.token || !S.data) { app.innerHTML = S.token ? '<div class="wrap mut">Loading…</div>' : loginView(); if (!S.token) { $('#go').onclick = doLogin; $('#pin').onkeydown = (e) => e.key === 'Enter' && doLogin(); document.querySelectorAll('[data-key]').forEach((b) => (b.onclick = () => { const i = $('#pin'), k = b.dataset.key; i.value = k === 'C' ? '' : k === '⌫' ? i.value.slice(0, -1) : (i.value + k).slice(0, 8); })); } return; }
+  const d = S.data, me = d.me, real = S.me || JSON.parse(ST.get('route_me') || '{}');
+  const canPreview = real.role === 'owner';
+  const prev = canPreview ? `<select id="as" aria-label="Preview as"><option value="">My screen</option>${(real.staff || []).filter((s) => s.role === 'delivery' || s.role === 'orders').map((s) => `<option ${S.as === s.name ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select>` : '';
+  const tabs = { owner: [['board', 'Dashboard'], ['today', 'Today'], ['holds', 'Holds'], ['ranking', 'Ranking'], ['pos', 'POs'], ['savings', 'Savings']], office: [['pos', 'POs'], ['trans', 'Transporter']], accounts: [['ready', 'To bill']], delivery: [['mine', 'My bills'], ['newpo', 'New order']], orders: [['plan', 'My route'], ['newpo', 'New order']] }[me.role] || [];
+  app.innerHTML = `<div class="top"><div><b>SSL Route</b> <span class="sub">${esc(me.name)} · ${esc(me.role)}${me.previewBy ? ' (preview)' : ''}</span> ${d.testMode ? '<span class="badge">TEST MODE</span>' : ''}</div>
+    <div style="display:flex;gap:6px;align-items:center">${prev}${me.role === 'owner' && !me.previewBy ? '<button id="pinb">Change PIN</button>' : ''}<button id="ref">Refresh</button><button id="out">Log out</button></div></div>
+    <div class="wrap">${tabs.length > 1 ? `<div class="tabs">${tabs.map(([k, l]) => `<button class="pill ${S.tab === k ? 'on' : ''}" data-tab="${k}">${l}</button>`).join('')}</div>` : ''}<div id="view"></div></div>`;
+  $('#out').onclick = logout; if ($('#pinb')) $('#pinb').onclick = pinDialog; $('#ref').onclick = () => { toast('Refreshing…'); if (me.role === 'delivery') qSync(); S.po = null; S.rb = null; S.sav = null; S.trans = null; S.sales = null; load(); };
+  if ($('#as')) $('#as').onchange = (e) => { S.as = e.target.value; S.tab = ''; S.ui = {}; S.data = null; S.po = null; S.rb = null; render(); load(); };
+  app.querySelectorAll('[data-tab]').forEach((b) => (b.onclick = () => { S.tab = b.dataset.tab; render(); }));
+  const V = { today: ownerToday, holds: ownerHolds, ranking: ownerRanking, dispatch: dispatchView, trips: tripsView, plan: planView, pos: poView, ready: readyView, newpo: newpoView, board: ownerBoard, desk: officeDesk, savings: savingsView, trans: transView, mine: mineView }[S.tab];
+  $('#view').innerHTML = V ? ((S.tab === 'dispatch' || S.tab === 'today') && S.data.poCheck ? poCheckCard() : '') + V() : '<div class="card">This app is for owner, office, delivery and orders staff.</div>';
+  (bind[S.tab] || (() => {}))();
+  app.querySelectorAll('[data-tabgo]').forEach((x) => (x.onclick = () => { S.tab = x.dataset.tabgo; render(); window.scrollTo(0, 0); }));
+  if ($('.wrap')) $('.wrap').style.maxWidth = S.tab === 'board' ? '1600px' : '';
+  app.querySelectorAll('[data-gopo]').forEach((x) => (x.onclick = () => { S.tab = 'pos'; S.ui = { poSel: x.dataset.gopo }; render(); window.scrollTo(0, 0); }));
+}
+const bind = {};
+
+/* ---------------- Ready to bill (accounts, owner, office) - 11 Dec 2026 ---------------- */
+function rbLoad() {
+  if (S.rbLoading) return; S.rbLoading = 1;
+  call('readyBill', S.token).then((d) => { S.rb = d; S.rbLoading = 0; if (S.tab === 'ready') render(); }).catch((e) => { S.rbLoading = 0; fail(e); });
+}
+function rbMoney(v) { return '₹' + Math.round(v || 0).toLocaleString('en-IN'); }
+function rbCases(l) {
+  if (!l.cs) return '<span class="mut">set pcs/case</span>';
+  const s = (l.full ? l.full + ' cs' : '') + (l.full && l.loose ? ' + ' : '') + (l.loose ? l.loose + ' pcs' : '');
+  return esc(s || '0') + '<div class="mut" style="font-size:11px">' + l.cs + '/case' + (l.csGuess ? ' (suggested)' : '') + '</div>';
+}
+function readyView() {
+  const D = S.rb;
+  if (!D) { rbLoad(); return '<div class="card mut">Loading POs ready to bill…</div>'; }
+  const P = D.pos, U = S.ui || {};
+  const tot = P.reduce((a, p) => a + p.value, 0), urgent = P.filter((p) => p.left <= 1).length;
+  const allOk = P.filter((p) => !p.short && !p.unmatched).length;
+  const kpi = (v, l, red) => `<div class="kpi"><div class="v" style="${red ? 'color:var(--red)' : ''}">${v}</div><div class="l">${l}</div></div>`;
+  const head = `<div class="kpis">${kpi(P.length, 'POs to bill')}${kpi(rbMoney(tot), 'Value (PO rates)')}${kpi(urgent, 'Last date today / tomorrow', urgent > 0)}${kpi(allOk, 'Fully in stock')}</div>
+    <div class="mut" style="font-size:12px;margin:-4px 0 12px">Confirmed POs without a bill number, nearest last date first. Stock and case sizes from the SSL Link Database${D.fresh ? ' (updated ' + esc(D.fresh) + ')' : ''}.</div>`;
+  if (!P.length) return head + '<div class="card">Nothing waiting. Every confirmed PO has a bill number.</div>';
+  return head + P.map((p) => {
+    const due = p.left < 0 ? 'Last date passed' : p.left === 0 ? 'Last date TODAY' : p.left === 1 ? 'Last date tomorrow' : 'Last date ' + esc(p.last) + ' (' + p.left + ' days)';
+    const chip = (txt, bg, fg) => `<span style="font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:${bg};color:${fg};margin-left:6px">${txt}</span>`;
+    const chips = (p.short ? chip(p.short + ' short', '#FDE4E1', '#A32617') : '') + (p.unmatched ? chip(p.unmatched + ' to match', '#FFF1D6', '#7A4A00') : '') + (!p.short && !p.unmatched ? chip('All in stock', '#E3F4E8', '#1E6B38') : '');
+    const rows = p.lines.map((l) => {
+      const busy = l.busy ? esc(l.busy) : l.check ? '<span style="color:var(--amber)">Check with sales rep</span>'
+        : `<span style="color:var(--amber)">Not matched</span>${l.guess ? '<div class="mut" style="font-size:11px">Maybe: ' + esc(l.guess) + '</div>' : ''}`;
+      const stock = l.stock == null ? '<span class="mut">–</span>' : `<span style="font-weight:600;color:${l.ok ? 'var(--green)' : 'var(--red)'}">${l.stock}${l.ok ? '' : ' (short ' + Math.max(0, l.q - Math.max(0, l.stock)) + ')'}</span>`;
+      return `<tr><td>${esc(l.p)}</td><td>${busy}</td><td class="n">${l.q}</td><td>${rbCases(l)}</td><td class="n">${l.r ? '₹' + l.r : '<span class="mut">–</span>'}</td><td class="n">${stock}</td></tr>`;
+    }).join('');
+    const open = U.rbCopy === p.id;
+    return `<div class="card" style="${p.left <= 1 ? 'border-left:4px solid var(--red);border-radius:0' : ''}">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:baseline">
+        <div><b style="font-size:15px">${esc(p.cust)}</b>${chips}<div class="mut" style="font-size:12px">PO ${esc(p.no || p.id)} · ${esc(p.src || '')} · ${p.n} lines${p.value ? ' · ' + rbMoney(p.value) : ''}</div></div>
+        <div style="font-weight:600;color:${p.left <= 1 ? 'var(--red)' : 'var(--navy)'}">${due}</div></div>
+      <div style="overflow-x:auto;margin-top:8px"><table style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr style="text-align:left;color:var(--mut);font-size:12px">
+        <th>On PO</th><th>Busy item</th><th class="n">Pcs</th><th>Cases</th><th class="n">PO rate</th><th class="n">Stock</th></tr></thead><tbody>${rows}</tbody></table></div>
+      ${p.note ? `<div class="mut" style="font-size:12px;margin-top:6px">Note: ${esc(p.note)}</div>` : ''}
+      ${open ? `<textarea readonly id="rbtxt" style="width:100%;height:110px;margin-top:8px;font:12px monospace">${esc(rbCopyText(p))}</textarea><div class="mut" style="font-size:12px">Select all and copy (Ctrl+A, Ctrl+C) if it was not copied by itself.</div>` : ''}
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center">
+        <button data-rbcopy="${esc(p.id)}" style="min-height:38px;padding:0 14px;border:1px solid var(--navy);background:var(--navy);color:#fff;border-radius:4px;font-weight:600">Copy for Busy</button>
+        ${p.photo ? `<a href="${esc(p.photo)}" target="_blank" style="min-height:38px;display:inline-flex;align-items:center;padding:0 12px;border:1px solid var(--line);border-radius:4px;color:var(--ink);text-decoration:none">Open PO file</a>` : ''}
+        <button data-gopo="${esc(p.id)}" style="min-height:38px;padding:0 12px;border:1px solid var(--line);background:#fff;border-radius:4px">PO details</button>
+        <span style="flex:1"></span>
+        <input data-rbbill="${esc(p.id)}" placeholder="Bill no, e.g. SSL-9601" style="min-height:38px;width:170px;padding:0 10px;border:1px solid var(--line);border-radius:4px">
+        <button data-rbdone="${esc(p.id)}" style="min-height:38px;padding:0 14px;border:1px solid var(--green);background:var(--green);color:#fff;border-radius:4px;font-weight:600">Mark billed</button>
+      </div></div>`;
+  }).join('');
+}
+function rbCopyText(p) {
+  return p.lines.map((l) => [l.busy || ('?? ' + l.p), l.q, l.r || ''].join('\t')).join('\n');
+}
+bind.ready = () => {
+  document.querySelectorAll('[data-rbcopy]').forEach((b) => (b.onclick = () => {
+    const p = S.rb.pos.find((x) => x.id === b.dataset.rbcopy); if (!p) return;
+    const txt = rbCopyText(p);
+    const show = () => { S.ui = Object.assign(S.ui || {}, { rbCopy: p.id }); render(); const t = $('#rbtxt'); if (t) { t.focus(); t.select(); } };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(() => { toast('Copied ' + p.lines.length + ' lines: item, pcs, rate'); show(); }, show); else show();
+  }));
+  document.querySelectorAll('[data-rbdone]').forEach((b) => (b.onclick = () => {
+    const id = b.dataset.rbdone, inp = document.querySelector('[data-rbbill="' + id + '"]'), v = String((inp && inp.value) || '').trim().toUpperCase();
+    if (!/^[A-Z]{2,5}-?\d{2,6}$/.test(v)) { toast('Type the bill number, e.g. SSL-9601', true); if (inp) inp.focus(); return; }
+    b.disabled = true; toast('Saving bill ' + v + '…');
+    call('poAction', S.token, id, 'billed', v).then((d) => { S.po = d; S.rb = null; toast('PO marked billed: ' + v); render(); }).catch((e) => { b.disabled = false; fail(e); });
+  }));
+};
+
+/* ---------------- owner ---------------- */
+function ownerToday() {
+  const o = S.data.owner, k = o.kpi;
+  const ppl = o.people.filter((p) => p.role !== 'accounts' || p.n).map((p) => `<tr><td><b>${esc(p.name)}</b><div class="mut">${esc(p.role)}</div></td><td class="n">${p.n}</td><td>${p.last ? esc(p.last) + ' · ' + esc(p.where) : '<span class="mut">No entry yet</span>'}</td></tr>`).join('');
+  return `<div class="grid" style="margin-bottom:12px">
+    <div class="card kpi"><div class="v">${lakh(k.delivered)}</div><div class="l">Delivered today · ${k.billCount} bills</div></div>
+    <div class="card kpi"><div class="v">${lakh(k.transporter)}</div><div class="l">By transporter · ${k.dispatches} dispatch(es)</div></div>
+    <div class="card kpi"><div class="v">${k.calls}</div><div class="l">Shop calls · ${k.orders} order(s)</div></div>
+    <div class="card kpi"><div class="v">${inr((S.data.owner.money || {}).total || k.collected)}</div><div class="l">Collected in the field (cash, cheque, UPI)</div></div>
+    <div class="card kpi"><div class="v">${k.problems}</div><div class="l">Could not deliver</div></div></div>
+    <div class="card"><h2>Needs your attention</h2>${o.alerts.length ? o.alerts.map((a) => `<div style="padding:8px 0;border-bottom:1px solid #EEF1F5"><span class="tag ${a.lvl === 'bad' ? 't-bad' : 't-warn'}">${esc(a.t)}</span><div>${esc(a.d)}</div></div>`).join('') : '<p class="mut">Nothing so far today.</p>'}
+      <p class="mut">Outstanding data: ${esc(o.osDate)}</p></div>
+    <div class="card"><h2>Staff today</h2><div class="scroll"><table><thead><tr><th>Name</th><th class="n">Entries</th><th>Last entry</th></tr></thead><tbody>${ppl}</tbody></table></div></div>
+    <div class="card"><h2>POs expected</h2>${(o.po || []).map((p) => `<div class="row" style="padding:6px 0;border-bottom:1px solid #EEF1F5"><span>${esc(p.c)}</span><span class="tag t-warn">${esc(p.next || 'not regular yet')}</span></div>`).join('') || '<p class="mut">Plan file not loaded yet.</p>'}</div>`;
+}
+function ownerHolds() {
+  const H = S.data.holds;
+  return `<div class="card"><h2>Parties on hold</h2><p class="mut">Staff apps follow these at once: drivers can't unload, the rep can't take orders, dispatch can't send.</p>
+    ${H.map((h) => `<div class="hold" style="background:#FFF8F7;color:var(--ink);border:1px solid #F3D1CB"><div class="row"><div><b>${esc(h.party)}</b> <span class="tag t-bad">${esc(h.type)}</span><div>${esc(h.reason)}</div><div class="mut">Since ${esc(h.since)} · ${esc(h.by)}</div></div>
+      <button class="btn b-plain" data-rel="${h.row}">Release hold</button></div></div>`).join('') || '<p class="mut">No party is on hold.</p>'}</div>
+    <div class="card"><h2>Put a party on hold</h2>
+      <label class="f" for="hp">Party (type to search)</label><input id="hp" type="text" list="plist" style="width:100%" placeholder="Start typing a shop name"><datalist id="plist"></datalist>
+      <label class="f" for="ht">Hold type</label><select id="ht" style="width:100%"><option>Stop new orders</option><option>Stop delivery</option><option>Cash / cheque before unloading</option><option>Don't visit – owner handling</option></select>
+      <label class="f" for="hr">Reason (staff see this)</label><input id="hr" type="text" style="width:100%" placeholder="e.g. Rate dispute, talking to MD this week">
+      <button class="btn b-orange full" style="margin-top:12px" id="addHold">Put on hold</button></div>`;
+}
+bind.holds = async () => {
+  document.querySelectorAll('[data-rel]').forEach((b) => (b.onclick = async () => { try { S.data.holds = await call('releaseHold', S.token, +b.dataset.rel); toast('Hold released'); render(); } catch (e) { fail(e); } }));
+  $('#addHold').onclick = async () => { try { S.data.holds = await call('saveHold', S.token, { party: $('#hp').value.trim(), type: $('#ht').value, reason: $('#hr').value.trim() }); toast('Party put on hold'); render(); } catch (e) { fail(e); } };
+  try { const list = S.parties || (S.parties = await call('partyList', S.token)); $('#plist').innerHTML = list.map((p) => `<option value="${esc(p)}">`).join(''); } catch (e) {}
+};
+function ownerRanking() {
+  const R = S.data.owner.ranking, ok = R.filter((r) => !r.few), few = R.filter((r) => r.few);
+  const col = (s) => s >= 90 ? 'var(--green)' : s >= 80 ? 'var(--blue)' : '#E0A100';
+  return `<div class="card"><h2>Work portal ranking – last 28 days</h2><p class="mut">Correct entries 40% · entered at the shop and on time 40% · photo attached 20%.</p>
+    <div class="scroll"><table><thead><tr><th>#</th><th>Name</th><th style="width:160px">Score</th><th class="n">Correct</th><th class="n">On the spot</th><th class="n">Photo</th><th>What pulls it down</th></tr></thead><tbody>
+    ${ok.map((r, i) => `<tr><td><b>${i + 1}</b></td><td><b>${esc(r.name)}</b><div class="mut">${r.n} entries</div></td><td><div style="display:flex;gap:8px;align-items:center"><b style="width:28px">${r.score}</b><div class="bar" style="flex:1"><i style="width:${r.score}%;background:${col(r.score)}"></i></div></div></td><td class="n">${r.acc}</td><td class="n">${r.prompt}</td><td class="n">${r.comp}</td><td class="mut">${esc(r.why)}</td></tr>`).join('')}
+    </tbody></table></div>${few.length ? `<p class="mut">Too few entries to rank: ${few.map((r) => esc(r.name) + ' (' + r.n + ')').join(', ')}.</p>` : ''}</div>`;
+}
+
+/* ---------------- dispatch (office) ---------------- */
+function caps() { try { return JSON.parse(localStorage.getItem('route_caps')) || { van: 150, bike: 6 }; } catch (e) { return { van: 150, bike: 6 }; } }
+function dispatchView() {
+  const D = S.data.dispatch, U = S.ui;
+  if (!U.shops) { U.shops = D.shops.map((s) => ({ ...s, mode: s.mode && ['Van', 'Bike', 'Van + bike', 'Transporter', 'Not today'].indexOf(s.mode) < 0 && D.staff.indexOf(s.mode) >= 0 ? 'Bike' : s.mode, rider: s.rider || (D.staff.indexOf(s.mode) >= 0 ? s.mode : '') })); U.step = 'assign'; U.dfil = 'all'; U.open = -1; }
+  const C = caps(), P = D.staff, MODES = ['Van', 'Bike', 'Van + bike', 'Transporter', 'Not today'];
+  if (U.step === 'trips') return tripsPlanView(D, C);
+  const ph = window.innerWidth < 700;
+  const sel = (attr, i, val, opts, lab) => `<label class="f" style="margin:6px 0 2px">${lab}</label><select ${attr}="${i}" aria-label="${lab}" style="width:100%;min-height:44px">${opts.map((o) => `<option ${o === val ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
+  const how = (s) => { const hp = !s.helper || s.helper === 'None' ? 'no helper' : 'helper ' + s.helper, bc = +s.bikeCases || 0;
+    return s.mode === 'Van' ? 'Van with Kanniappan · ' + hp : s.mode === 'Bike' ? (s.rider || '?') + ' on bike' : s.mode === 'Van + bike' ? `Van ${(+s.cases || 0) - bc} cases (${hp}) + ${s.rider || '?'} on bike ${bc} cases` : s.mode === 'Transporter' ? 'By ' + (s.transporter || '?') : ''; };
+  const inF = (s) => U.dfil === 'all' || (U.dfil === 'van' ? s.mode === 'Van' || s.mode === 'Van + bike' : U.dfil === 'bike' ? s.mode === 'Bike' || s.mode === 'Van + bike' : U.dfil === 'none' ? !s.mode || s.mode === 'Not today' : s.mode === 'Transporter');
+  const cnt = (f) => U.shops.filter((s) => { const o = U.dfil; U.dfil = f; const r = inF(s); U.dfil = o; return r; }).length;
+  const rows = U.shops.map((s, i) => {
+    if (!inF(s)) return '';
+    const locked = s.hold && s.hold.type === 'Stop delivery', c = +s.cases || 0;
+    let warn = locked ? 'Owner hold – cannot be sent' : !s.mode ? 'Pick how it goes' : s.mode === 'Van + bike' && s.helper === s.rider ? s.rider + ' cannot help on the van and ride the bike at the same time' : s.mode === 'Van + bike' && !(+s.bikeCases > 0) ? 'Set how many cases go on the bike' : s.mode === 'Bike' && c > C.bike ? `${c} cases is more than a bike carries (${C.bike}) – use Van + bike` : (s.hold && s.mode !== 'Not today') ? 'Driver must collect payment before unloading' : '';
+    const open = U.open === i || !s.mode;
+    const panel = !open ? '' : `<div style="border-top:1px solid #EEF1F5;margin-top:8px;padding-top:8px">
+      <div class="opt" style="display:grid;grid-template-columns:1fr 1fr;gap:6px">${(locked ? ['Not today'] : MODES).map((m, k, a) => `<button class="${s.mode === m ? 'on' : ''}" data-mode="${i}" data-m="${esc(m)}" style="min-height:44px;${k === a.length - 1 && a.length % 2 ? 'grid-column:span 2' : ''}">${m}</button>`).join('')}</div>
+      ${s.mode === 'Van' || s.mode === 'Van + bike' ? sel('data-hp', i, s.helper || 'None', ['None'].concat(P.filter((n) => !/kanniappan/i.test(n))), 'Who is helping on the van (with Kanniappan)') : ''}
+      ${s.mode === 'Bike' || s.mode === 'Van + bike' ? sel('data-rd', i, s.rider, P, 'Who is going on the bike') : ''}
+      ${s.mode === 'Van + bike' ? `<div class="row" style="margin-top:8px;align-items:center"><b>Cases on bike</b><span><button class="btn b-plain" data-bm="${i}" aria-label="One case less on the bike">−</button> <b style="display:inline-block;width:32px;text-align:center">${+s.bikeCases || 0}</b> <button class="btn b-plain" data-bp="${i}" aria-label="One case more on the bike">+</button></span></div>` : ''}
+      ${s.mode === 'Transporter' ? sel('data-tr', i, s.transporter, D.transporters, 'Transporter') : ''}
+      <div class="row" style="margin-top:8px"><div><label class="f" for="cs${i}" style="margin:0">Total cases</label><input id="cs${i}" data-cases="${i}" type="number" min="0" value="${esc(s.cases)}" style="width:90px"></div>
+      <div><label class="f" for="po${i}" style="margin:0">PO deliver by</label><input id="po${i}" data-po="${i}" type="date" value="${esc(s.deliverBy || '')}" style="width:150px"></div></div></div>`;
+    return `<div class="card" style="${locked ? 'opacity:.7;' : ''}${open ? 'border:2px solid #13233A;' : warn && !s.hold ? 'border-color:#F3B4AB;' : ''}">
+      <div data-open="${i}" style="cursor:pointer;display:flex;justify-content:space-between;gap:10px;align-items:flex-start"><div style="min-width:0"><b>${esc(s.party)}</b> ${s.hold ? `<span class="tag t-bad">Hold: ${esc(s.hold.type)}</span>` : ''}
+      <div class="mut">${s.poNo ? 'PO ' + esc(s.poNo) + ' · ' : ''}${esc(s.bills || 'no bill yet')} · ${c} cases · ${inr(s.value)}${s.km ? ' · ' + s.km + ' km' : ''}</div>
+      ${s.mode && s.mode !== 'Not today' ? `<div style="font-size:12px;font-weight:600;color:#1B4FB0">${esc(how(s))}</div>` : ''}
+      <div style="margin-top:2px">${s.why && s.why !== 'Normal' ? `<span class="tag ${s.tier <= 2 || s.closed ? 't-bad' : 't-warn'}" style="margin-right:4px">${esc(s.why)}</span>` : ''}${s.collect ? `<span class="tag t-ok" style="margin-right:4px">Collect ${inr(s.collect)} on the way</span>` : ''}${s.timing ? `<span class="tag t-blue">${esc(s.timing)}</span>` : ''}</div>
+      ${warn ? `<div style="color:var(--red);font-size:13px;font-weight:600">${esc(warn)}</div>` : ''}</div>
+      <span class="tag ${!s.mode ? 't-bad' : s.mode === 'Transporter' ? 't-warn' : s.mode === 'Not today' ? '' : 't-blue'}" style="white-space:nowrap">${esc(s.mode === 'Bike' ? (s.rider || '?') + ' (bike)' : s.mode === 'Transporter' ? s.transporter || 'Transporter' : s.mode || 'Pick')}</span></div>${panel}</div>`;
+  }).join('');
+  const bad = U.shops.filter((s) => !s.mode || (s.mode === 'Van + bike' && (s.helper === s.rider || !(+s.bikeCases > 0))) || ((s.mode === 'Bike' || s.mode === 'Van + bike') && !s.rider)).length;
+  const vanC = U.shops.reduce((t, s) => t + (s.mode === 'Van' ? +s.cases || 0 : s.mode === 'Van + bike' ? (+s.cases || 0) - (+s.bikeCases || 0) : 0), 0);
+  const riders = P.filter((n) => U.shops.some((s) => (s.mode === 'Bike' || s.mode === 'Van + bike') && s.rider === n));
+  const bar = (name, c, lim, sub) => `<div style="flex:1 0 70px"><div style="font-size:11px;font-weight:600">${esc(name)}</div><div style="height:6px;background:#EEF1F5;border-radius:3px;overflow:hidden"><div style="height:6px;width:${Math.min(100, Math.round(100 * c / Math.max(1, lim)))}%;background:${c > lim ? '#C92A2A' : '#1B6EF3'}"></div></div><div style="font-size:11px;${c > lim ? 'color:var(--red);font-weight:600' : 'color:#5A6B84'}">${sub}</div></div>`;
+  const loads = bar('Van', vanC, C.van, vanC + '/' + C.van) + riders.map((n) => { const L = U.shops.filter((s) => (s.mode === 'Bike' || s.mode === 'Van + bike') && s.rider === n), c = L.reduce((t, s) => t + (s.mode === 'Bike' ? +s.cases || 0 : +s.bikeCases || 0), 0); return bar(n + ' bike', c, C.bike * L.length, c + ' cases · ' + L.length + ' shop' + (L.length > 1 ? 's' : '')); }).join('');
+  const FIL = [['all', 'All'], ['van', 'Van'], ['bike', 'Bike'], ['tr', 'Transporter'], ['none', 'Not today / not set']];
+  return `<div class="card"><div class="row"><div><h2 style="margin:0">Dispatch · ${esc(D.date)}</h2><div class="mut">${U.shops.length} shops · tap a shop to choose Van, Bike, Van + bike or Transporter${D.savedAt ? ' · saved ' + esc(D.savedAt) : ''}</div></div></div>
+      <div class="row" style="margin-top:8px"><div><label class="f" for="capv" style="margin:0">Van capacity (cases)</label><input id="capv" type="number" value="${C.van}" style="width:90px"></div><div><label class="f" for="capb" style="margin:0">Bike capacity (cases)</label><input id="capb" type="number" value="${C.bike}" style="width:90px"></div>
+      <div style="flex:1 1 240px"><label class="f" for="addp" style="margin:0">Add a shop by hand</label><div style="display:flex;gap:6px"><input id="addp" type="text" list="plist2" style="flex:1"><datalist id="plist2"></datalist><button class="btn b-plain" id="addBtn">Add</button></div></div></div></div>
+    <div class="opt" style="display:flex;gap:6px;overflow-x:auto;margin-bottom:8px">${FIL.map(([k, l]) => `<button class="${U.dfil === k ? 'on' : ''}" data-dfil="${k}" style="white-space:nowrap">${l} ${cnt(k)}</button>`).join('')}</div>
+    ${rows || '<div class="card mut">Nothing here.</div>'}
+    <div class="card" style="${ph ? 'position:sticky;bottom:0;' : ''}"><div style="display:flex;gap:10px;overflow-x:auto;margin-bottom:8px">${loads}</div>
+    <button class="btn b-orange full" id="build" ${bad ? 'disabled' : ''}>${bad ? bad + ' shop(s) still need choices' : 'Build trips'}</button></div>`;
+}
+bind.dispatch = async () => {
+  const U = S.ui, D = S.data.dispatch;
+  if (U.step === 'trips') { $('#back').onclick = () => { U.step = 'assign'; render(); }; $('#send').onclick = sendPlan; return; }
+  const sh = (i) => U.shops[+i];
+  document.querySelectorAll('[data-open]').forEach((b) => (b.onclick = () => { const i = +b.dataset.open; U.open = U.open === i ? -1 : i; render(); }));
+  document.querySelectorAll('[data-dfil]').forEach((b) => (b.onclick = () => { U.dfil = b.dataset.dfil; render(); }));
+  document.querySelectorAll('[data-mode]').forEach((b) => (b.onclick = () => { const s = sh(b.dataset.mode); s.mode = b.dataset.m; U.open = +b.dataset.mode;
+    if (s.mode === 'Transporter' && !s.transporter) s.transporter = D.transporters[0];
+    if ((s.mode === 'Van' || s.mode === 'Van + bike') && !s.helper) s.helper = 'None';
+    if ((s.mode === 'Bike' || s.mode === 'Van + bike') && !s.rider) s.rider = D.staff[0] || '';
+    if (s.mode === 'Van + bike' && !(+s.bikeCases > 0)) s.bikeCases = Math.min(caps().bike, +s.cases || 0);
+    render(); }));
+  document.querySelectorAll('[data-hp]').forEach((i) => (i.onchange = () => { sh(i.dataset.hp).helper = i.value; render(); }));
+  document.querySelectorAll('[data-rd]').forEach((i) => (i.onchange = () => { sh(i.dataset.rd).rider = i.value; render(); }));
+  document.querySelectorAll('[data-bm]').forEach((b) => (b.onclick = () => { const s = sh(b.dataset.bm); s.bikeCases = Math.max(0, (+s.bikeCases || 0) - 1); render(); }));
+  document.querySelectorAll('[data-bp]').forEach((b) => (b.onclick = () => { const s = sh(b.dataset.bp); s.bikeCases = Math.min(+s.cases || 0, (+s.bikeCases || 0) + 1); render(); }));
+  document.querySelectorAll('[data-cases]').forEach((i) => (i.onchange = () => { sh(i.dataset.cases).cases = i.value; render(); }));
+  document.querySelectorAll('[data-po]').forEach((i) => (i.onchange = async () => { const s = sh(i.dataset.po); s.deliverBy = i.value; try { await call('savePoDate', S.token, s.party, i.value, ''); toast(i.value ? 'PO date saved' : 'PO date cleared'); } catch (e) { fail(e); } }));
+  document.querySelectorAll('[data-tr]').forEach((i) => (i.onchange = () => { sh(i.dataset.tr).transporter = i.value; render(); }));
+  $('#capv').onchange = $('#capb').onchange = () => { try { localStorage.setItem('route_caps', JSON.stringify({ van: +$('#capv').value || 150, bike: +$('#capb').value || 6 })); } catch (e) {} render(); };
+  $('#build').onclick = () => { U.step = 'trips'; render(); };
+  $('#addBtn').onclick = async () => { const p = $('#addp').value.trim(); if (!p) return; try { U.shops.push(await call('addShop', S.token, p)); U.open = U.shops.length - 1; U.dfil = 'all'; render(); } catch (e) { fail(e); } };
+  try { const list = S.parties || (S.parties = await call('partyList', S.token)); $('#plist2').innerHTML = list.map((p) => `<option value="${esc(p)}">`).join(''); } catch (e) {}
+};
+const kmB = (a, b) => 111 * Math.hypot(a.lat - b.lat, (a.lng - b.lng) * Math.cos(13 * Math.PI / 180)) * 1.35;
+const fmt = (m) => { const h = Math.floor(m / 60), mm = Math.round(m % 60); return `${h > 12 ? h - 12 : h}:${String(mm).padStart(2, '0')} ${h >= 12 ? 'pm' : 'am'}`; };
+function buildTrips(veh, list, cap, bike, t0) {
+  const speed = bike ? 24 : 20, unload = bike ? 10 : 25, reload = bike ? 5 : 15;
+  list = list.map((s) => ({ ...s, c: +s.cases || 0, km: s.km || 8 })).sort((a, b) => b.km - a.km);
+  const trips = [];
+  for (const s of list) { const l = trips[trips.length - 1]; if (l && l.stops.length === 1 && s.lat && l.stops[0].lat && kmB(l.stops[0], s) < (bike ? 2.5 : 4) && l.c + s.c <= cap) { l.stops.push(s); l.c += s.c; } else trips.push({ stops: [s], c: s.c }); }
+  const slow = (m) => (m >= 540 && m < 660) || (m >= 1020 && m < 1200);
+  let t = t0 || 570;
+  return trips.map((tr, i) => {
+    if (!bike && tr.stops[0].km > 10 && slow(t)) t = 660;
+    const f = slow(t) ? 1.4 : 1, dist = tr.stops[0].km + (tr.stops[1] ? kmB(tr.stops[0], tr.stops[1]) : 0) + tr.stops[tr.stops.length - 1].km;
+    const mins = dist / speed * 60 * f + unload * tr.stops.length, start = t; t += mins + reload;
+    return { veh, n: i + 1, stops: tr.stops, c: tr.c, start: fmt(start), end: fmt(start + mins), km: Math.round(dist), peak: f > 1, over: bike && tr.c > cap };
+  });
+}
+function tripsPlanView(D, C) {
+  const U = S.ui, all = [], parse = (x) => { const m = /(\d+):(\d+) (am|pm)/.exec(x || ''); if (!m) return 570; let hh = +m[1] % 12; if (m[3] === 'pm') hh += 12; return hh * 60 + +m[2]; };
+  const vanList = U.shops.filter((s) => s.mode === 'Van' || s.mode === 'Van + bike').map((s) => ({ ...s, cases: s.mode === 'Van + bike' ? (+s.cases || 0) - (+s.bikeCases || 0) : s.cases }));
+  const VT = vanList.length ? buildTrips('Van', vanList, C.van, false) : []; all.push(...VT);
+  const vanBack = VT.length ? parse(VT[VT.length - 1].end) + 15 : 570;
+  const helpers = D.staff.filter((n) => vanList.some((s) => s.helper === n));
+  const tripCard = (t, extra) => `<div style="border:1px solid #E4E8EE;border-radius:12px;padding:10px;margin-bottom:8px">
+      <div class="row"><b>Trip ${t.n} · ${t.start} – ${t.end}</b><span class="tag ${t.peak ? 't-warn' : 't-ok'}">${t.peak ? 'Peak traffic' : 'Quiet hours'}</span></div>
+      <div>${t.stops.map((s) => esc(s.party)).join(' → ')}</div><div class="mut">${t.c} cases · ${t.km} km round trip · back at godown ${t.end}</div>${extra || ''}
+      ${t.stops.filter((s) => s.hold).map((s) => `<div style="color:var(--red);font-size:13px;font-weight:600">Collect payment first at ${esc(s.party)}</div>`).join('')}${t.over ? '<div style="color:var(--red);font-size:13px;font-weight:600">Over the bike load</div>' : ''}</div>`;
+  let cards = VT.length ? `<div class="card"><h2>Van · Kanniappan</h2>${VT.map((t) => tripCard(t, `<div class="mut">${t.stops.map((s) => esc(s.party) + ': ' + (!s.helper || s.helper === 'None' ? 'no helper' : 'helper ' + esc(s.helper)) + (s.mode === 'Van + bike' ? ' · ' + esc(s.rider) + ' follows on bike with ' + (+s.bikeCases || 0) + ' cases' : '')).join('<br>')}</div>`)).join('')}</div>` : '';
+  U.withVan = [];
+  D.staff.forEach((n) => {
+    const split = U.shops.filter((s) => s.mode === 'Van + bike' && s.rider === n), solo = U.shops.filter((s) => s.mode === 'Bike' && s.rider === n);
+    if (!split.length && !solo.length) return;
+    const onVan = helpers.indexOf(n) >= 0;
+    split.forEach((s) => { const v = VT.find((t) => t.stops.some((x) => x.party === s.party)); U.withVan.push({ party: s.party, bills: s.bills, value: s.value, cases: +s.bikeCases || 0, mode: n, trip: v ? v.n : '', start: v ? v.start : '', end: v ? v.end : '' }); });
+    const startAt = onVan ? vanBack : Math.max(570, ...split.map((s) => { const v = VT.find((t) => t.stops.some((x) => x.party === s.party)); return v ? parse(v.end) + 15 : 570; }));
+    const BT = solo.length ? buildTrips(n, solo, C.bike, true, startAt) : []; all.push(...BT);
+    cards += `<div class="card"><h2>Bike · ${esc(n)}</h2>${onVan ? `<div class="mut" style="margin-bottom:6px">Helping on the van first; bike trips start after the van is back, about ${fmt(vanBack)}.</div>` : ''}
+      ${split.map((s) => { const v = VT.find((t) => t.stops.some((x) => x.party === s.party)); return `<div style="border:1px solid #D5E2F7;background:#F5F8FE;border-radius:12px;padding:10px;margin-bottom:8px"><b>With the van${v ? ' · ' + v.start + ' – ' + v.end : ''}</b><div>${esc(s.party)}</div><div class="mut">${+s.bikeCases || 0} cases on bike</div></div>`; }).join('')}
+      ${BT.map((t) => tripCard(t)).join('')}</div>`;
+  });
+  U.trips = all;
+  const tr = U.shops.filter((s) => s.mode === 'Transporter');
+  return `<div class="card" style="background:#FFF6DE;border-color:#F0D9A0;color:#6B4A00">Trips start and end at the godown. 9–11 am and 5–8 pm count as slow; far van trips wait for quiet hours. Times are estimates.</div>${cards}
+    <div class="card"><h2>By transporter</h2>${tr.map((s) => `<div style="padding:6px 0;border-bottom:1px solid #EEF1F5"><b>${esc(s.party)}</b><div class="mut">${esc(s.transporter)} · ${esc(s.bills)} · ${esc(s.cases || '?')} cases · ${inr(s.value)}</div></div>`).join('') || '<p class="mut">None today.</p>'}</div>
+    <div class="row"><button class="btn b-green" id="send">Save & send to drivers</button><button class="btn b-plain" id="back">Change</button></div>`;
+}
+async function sendPlan() {
+  const U = S.ui, rows = [];
+  (U.trips || []).forEach((t) => t.stops.forEach((s) => rows.push({ party: s.party, bills: s.bills, value: s.value, cases: s.cases, mode: t.veh, transporter: '', trip: t.n, start: t.start, end: t.end,
+    helper: t.veh === 'Van' && s.helper && s.helper !== 'None' ? s.helper : '', rider: s.mode === 'Van + bike' ? s.rider : '', bikeCases: s.mode === 'Van + bike' ? +s.bikeCases || 0 : '' })));
+  (U.withVan || []).forEach((r) => rows.push({ ...r, transporter: '', rider: r.mode, bikeCases: r.cases }));
+  U.shops.filter((s) => s.mode === 'Transporter' || s.mode === 'Not today').forEach((s) => rows.push({ party: s.party, bills: s.bills, value: s.value, cases: s.cases, mode: s.mode, transporter: s.transporter || '' }));
+  const crew = D_helpers();
+  try { S.data.dispatch = await call('saveDispatch', S.token, rows, crew); U.shops = null; toast('Saved. Drivers see their trips now.'); render(); } catch (e) { fail(e); }
+}
+function D_helpers() { return (S.ui.shops || []).filter((s) => (s.mode === 'Van' || s.mode === 'Van + bike') && s.helper && s.helper !== 'None').map((s) => s.helper).filter((x, i, a) => a.indexOf(x) === i); }
+
+/* ---------------- drivers ---------------- */
+const REASONS = [['Shop closed / shutter down', 'photo'], ['Buyer or manager not available', ''], ['Refused – rate or scheme issue', ''], ['Refused – damaged, short or expiry', 'photo'], ['Payment not ready (hold party)', ''], ["Couldn't find the shop", ''], ['Ran out of time / traffic', ''], ['Vehicle problem', '']];
+const NEXT = ['Try again today', 'Tomorrow', 'Back to godown'];
+function tripsView() {
+  const T = S.data.trips, U = S.ui;
+  if (!T.length) return '<div class="card"><h2>No trips yet</h2><p class="mut">The godown in-charge has not sent today\'s plan, or nothing is assigned to you. Tap Refresh later.</p></div>';
+  if (U.sel != null) return stopView(T[U.sel]);
+  const byTrip = {}; T.forEach((s, i) => (byTrip[s.trip] = byTrip[s.trip] || []).push({ ...s, i }));
+  const nextTrip = Object.keys(byTrip).find((k) => byTrip[k].some((s) => s.status === 'Planned'));
+  return Object.keys(byTrip).map((k) => {
+    const st = byTrip[k], done = st.every((s) => s.status !== 'Planned');
+    return `<div class="card" style="${k === nextTrip ? 'border:2px solid var(--blue)' : done ? 'opacity:.6' : ''}"><div class="row"><h2 style="margin:0">Trip ${esc(k)}</h2><span class="mut">${esc(st[0].start)} – ${esc(st[0].end)}</span></div>
+      <p class="mut">${k === nextTrip ? 'Your next trip. Load these, then come back to the godown.' : done ? 'Done.' : 'Later today.'}</p>
+      ${st.map((s) => `<button class="stop" data-sel="${s.i}"><span class="num" style="background:${s.status === 'Delivered' ? 'var(--green)' : s.status !== 'Planned' ? 'var(--red)' : s.hold ? 'var(--red)' : 'var(--blue)'}">${s.status === 'Delivered' ? '✓' : '•'}</span>
+        <span style="flex:1"><b>${esc(s.party)}</b><br><span class="mut">${esc(s.bills)} · ${esc(s.cases || '?')} cases · ${inr(s.value)}</span>${s.hold ? `<br><span class="tag t-bad">Hold: ${esc(s.hold.type)}</span>` : ''}${s.status !== 'Planned' ? `<br><span class="tag ${s.status === 'Delivered' ? 't-ok' : 't-bad'}">${esc(s.status)}</span>` : ''}</span></button>`).join('')}</div>`;
+  }).join('');
+}
+function stopView(s) {
+  const U = S.ui, p = U.pay || 'none', h = s.hold;
+  const blocked = h && h.type === 'Stop delivery', needPay = h && /cash|cheque/i.test(h.type) && p === 'none';
+  if (U.fail) return failView(s);
+  const nav = s.lat ? MAPS + `dir/?api=1&destination=${s.lat},${s.lng}` : MAPS + `search/?api=1&query=${encodeURIComponent(s.party + ' Chennai')}`;
+  return `<button class="btn b-plain" id="back">‹ My trips</button><div class="card" style="margin-top:10px"><h2 style="font-size:20px">${esc(s.party)}</h2>
+    <div class="mut">Trip ${esc(s.trip)} · ${esc(s.bills)} · ${esc(s.cases || '?')} cases · ${inr(s.value)}</div>
+    ${h ? `<div class="hold"><b>Owner hold: ${esc(h.type)}</b><br>${esc(h.reason)}<br>Call the office before unloading.</div>` : ''}
+    <a class="btn b-plain full" style="display:flex;align-items:center;justify-content:center;text-decoration:none;margin:10px 0" href="${nav}" target="_blank" rel="noopener">Navigate to this shop</a>
+    <label class="f">Payment received here</label><div class="opt">${[['none', 'Nothing'], ['cash', 'Cash'], ['cheque', 'Cheque']].map(([k, l]) => `<button data-pay="${k}" class="${p === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+    ${p !== 'none' ? `<label class="f" for="amt">Amount received (₹)</label><input id="amt" type="number" inputmode="decimal" value="${esc(U.amt || '')}" style="width:100%">` : ''}
+    <button class="btn ${blocked || needPay ? 'b-dis' : 'b-green'} full" style="margin-top:14px" id="done" ${blocked || needPay ? 'disabled' : ''}>${blocked ? 'On hold – do not deliver' : needPay ? 'Mark payment first' : 'Delivered'}</button>
+    <button class="btn b-red full" style="margin-top:8px" id="fail">Couldn't deliver / problem here</button>
+    <p class="mut">After "Delivered", scan the signed bill copy in the Staff app as usual (photo scan comes to this app later).</p></div>`;
+}
+function failView(s) {
+  const U = S.ui, R = REASONS.find((r) => r[0] === U.reason), needPhoto = R && R[1] === 'photo';
+  return `<button class="btn b-plain" id="back2">‹ Back</button><div class="card" style="margin-top:10px"><h2>What happened at ${esc(s.party)}?</h2>
+    <div style="display:grid;gap:6px">${REASONS.map(([r]) => `<button class="btn ${U.reason === r ? 'b-red' : 'b-plain'}" style="text-align:left" data-reason="${esc(r)}">${esc(r)}</button>`).join('')}</div>
+    ${needPhoto ? `<label class="f" for="ph">Photo (required)</label><input id="ph" type="file" accept="image/\*" capture="environment">` : ''}
+    <label class="f">What next with the goods?</label><div class="opt">${NEXT.map((n) => `<button data-next="${esc(n)}" class="${(U.next || NEXT[0]) === n ? 'on' : ''}">${n}</button>`).join('')}</div>
+    <label class="f" for="fn">Note for the office</label><textarea id="fn" rows="2">${esc(U.note || '')}</textarea>
+    <button class="btn b-red full" style="margin-top:12px;background:var(--red);color:#fff" id="save">Save</button></div>`;
+}
+bind.trips = () => {
+  const U = S.ui, T = S.data.trips;
+  document.querySelectorAll('[data-sel]').forEach((b) => (b.onclick = () => { S.ui = { sel: +b.dataset.sel }; render(); }));
+  if (U.sel == null) return;
+  const s = T[U.sel];
+  if ($('#back')) $('#back').onclick = () => { S.ui = {}; render(); };
+  if ($('#back2')) $('#back2').onclick = () => { U.fail = false; render(); };
+  document.querySelectorAll('[data-pay]').forEach((b) => (b.onclick = () => { U.pay = b.dataset.pay; render(); }));
+  if ($('#amt')) $('#amt').oninput = (e) => (U.amt = e.target.value);
+  if ($('#fail')) $('#fail').onclick = () => { U.fail = true; render(); };
+  document.querySelectorAll('[data-reason]').forEach((b) => (b.onclick = () => { U.reason = b.dataset.reason; U.note = $('#fn') ? $('#fn').value : ''; render(); }));
+  document.querySelectorAll('[data-next]').forEach((b) => (b.onclick = () => { U.next = b.dataset.next; U.note = $('#fn') ? $('#fn').value : ''; render(); }));
+  if ($('#done')) $('#done').onclick = async () => {
+    $('#done').disabled = true; toast('Saving with GPS…'); const g = await gps();
+    try { S.data.trips = await call('recordDelivered', S.token, { row: s.row, party: s.party, bills: s.bills, value: s.value, vehicle: s.vehicle, pay: U.pay || 'none', payAmt: U.amt || 0, ...g }, S.as); S.ui = {}; toast('Delivered – saved'); render(); } catch (e) { fail(e); $('#done').disabled = false; }
+  };
+  if ($('#save')) $('#save').onclick = async () => {
+    if (!U.reason) return toast('Pick what happened', true);
+    const R = REASONS.find((r) => r[0] === U.reason), f = $('#ph') && $('#ph').files[0];
+    if (R[1] === 'photo' && !f) return toast('Take the photo first', true);
+    $('#save').disabled = true; toast('Saving…');
+    const g = await gps(), photo = f ? await shrink(f) : '';
+    try { S.data.trips = await call('recordProblem', S.token, { row: s.row, party: s.party, bills: s.bills, reason: U.reason, next: U.next || NEXT[0], note: $('#fn').value, photo, ...g }, S.as); S.ui = {}; toast('Saved. Office told.'); render(); } catch (e) { fail(e); $('#save').disabled = false; }
+  };
+};
+function shrink(file) {
+  return new Promise((res) => { const img = new Image(), r = new FileReader(); r.onload = () => { img.onload = () => { const k = Math.min(1, 1280 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = img.width * k; c.height = img.height * k; c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); res(c.toDataURL('image/jpeg', 0.7).split(',')[1]); }; img.src = r.result; }; r.readAsDataURL(file); });
+}
+
+/* ---------------- orders rep ---------------- */
+function planView() {
+  const P = S.data.plan, U = S.ui;
+  if (!P.days.length) return '<div class="card"><h2>No route plan loaded</h2><p class="mut">The weekly plan file has not been uploaded yet.</p></div>';
+  const di = U.day || 0, day = P.days[di], hm = {}; S.data.holds.forEach((h) => (hm[h.party.toLowerCase().replace(/[^a-z0-9]/g, '')] = h));
+  if (U.sel != null) return visitView(day.stops[U.sel], hm);
+  return `<div class="tabs">${P.days.map((d, i) => `<button class="pill ${i === di ? 'on' : ''}" data-day="${i}">${esc(d.label)}</button>`).join('')}</div>
+    <div class="card"><b>${esc(day.area)} beat</b><div class="mut">${esc(day.detail)} · ${day.stops.length} calls · about ${Math.round(day.km)} km</div></div>
+    ${day.stops.map((s, i) => { const h = hm[s.party.toLowerCase().replace(/[^a-z0-9]/g, '')]; const done = (U.done || {})[di + ':' + i];
+      return `<button class="stop" data-v="${i}"><span class="num" style="background:${done ? 'var(--green)' : h ? 'var(--red)' : 'var(--blue)'}">${done ? '✓' : s.n}</span><span style="flex:1"><b>${esc(s.party)}</b>${h ? ` <span class="tag t-bad">Hold: ${esc(h.type)}</span>` : ''}<br>${s.chips.map((c) => `<span class="tag ${{ go: 't-blue', warn: 't-warn', money: 't-ok', bad: 't-bad' }[c.k] || ''}" style="margin:2px 4px 0 0">${esc(c.t)}</span>`).join('')}</span></button>`; }).join('')}
+    ${day.extra && day.extra.length ? `<p class="mut">If time permits: ${esc(day.extra.join(' · '))}</p>` : ''}`;
+}
+function visitView(s, hm) {
+  const U = S.ui, h = hm[s.party.toLowerCase().replace(/[^a-z0-9]/g, '')], k = U.kind;
+  const nav = s.gps ? MAPS + `dir/?api=1&destination=${s.lat},${s.lng}` : MAPS + `search/?api=1&query=${encodeURIComponent(s.party + ' Chennai')}`;
+  const blockOrder = h && /orders|visit/i.test(h.type);
+  return `<button class="btn b-plain" id="vback">‹ My route</button><div class="card" style="margin-top:10px"><h2 style="font-size:20px">${esc(s.party)}</h2><div class="mut">Grade ${esc(s.grade || '–')} · due ${esc(s.dueTxt)}</div>
+    ${h ? `<div class="hold"><b>Owner hold: ${esc(h.type)}</b><br>${esc(h.reason)}</div>` : ''}
+    <div style="margin:8px 0">${s.chips.map((c) => `<div>• ${esc(c.t)}</div>`).join('')}</div>
+    <a class="btn b-plain full" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="${nav}" target="_blank" rel="noopener">Navigate to this shop</a>
+    <label class="f">What happened</label><div class="opt">${[['order', 'Order taken'], ['paid', 'Payment collected'], ['visit', 'Visited, no order'], ['closed', 'Shop closed']].map(([x, l]) => `<button data-kind="${x}" class="${k === x ? 'on' : ''}" ${x === 'order' && blockOrder ? 'disabled' : ''}>${l}${x === 'order' && blockOrder ? ' (hold)' : ''}</button>`).join('')}</div>
+    ${k === 'paid' ? `<label class="f" for="vb">Bill no(s).</label><input id="vb" type="text" style="width:100%" placeholder="SSL-9xxx"><label class="f">Mode</label><div class="opt">${['Cash', 'Cheque', 'UPI / NEFT'].map((m) => `<button data-pm="${m}" class="${U.pm === m ? 'on' : ''}">${m}</button>`).join('')}</div><label class="f" for="va">Amount (₹)</label><input id="va" type="number" inputmode="decimal" style="width:100%">` : ''}
+    <label class="f" for="vn">Note</label><textarea id="vn" rows="2"></textarea>
+    <button class="btn b-green full" style="margin-top:12px" id="vsave" ${k ? '' : 'disabled'}>Save visit (GPS is saved)</button></div>`;
+}
+bind.plan = () => {
+  const U = S.ui;
+  document.querySelectorAll('[data-day]').forEach((b) => (b.onclick = () => { U.day = +b.dataset.day; U.sel = null; render(); }));
+  document.querySelectorAll('[data-v]').forEach((b) => (b.onclick = () => { U.sel = +b.dataset.v; U.kind = null; render(); }));
+  if ($('#vback')) $('#vback').onclick = () => { U.sel = null; render(); };
+  document.querySelectorAll('[data-kind]').forEach((b) => (b.onclick = () => { U.kind = b.dataset.kind; render(); }));
+  document.querySelectorAll('[data-pm]').forEach((b) => (b.onclick = () => { U.pm = b.dataset.pm; document.querySelectorAll('[data-pm]').forEach((x) => x.classList.toggle('on', x === b)); }));
+  if ($('#vsave')) $('#vsave').onclick = async () => {
+    const day = S.data.plan.days[U.day || 0], s = day.stops[U.sel];
+    $('#vsave').disabled = true; toast('Saving with GPS…'); const g = await gps();
+    try { await call('recordVisit', S.token, { party: s.party, kind: U.kind, bills: $('#vb') ? $('#vb').value.trim() : '', pay: U.kind === 'paid' ? (U.pm || '') : '', amount: $('#va') ? $('#va').value : 0, note: $('#vn').value.trim(), ...g }, S.as);
+      U.done = U.done || {}; U.done[(U.day || 0) + ':' + U.sel] = 1; U.sel = null; toast('Visit saved'); render(); } catch (e) { fail(e); $('#vsave').disabled = false; }
+  };
+};
+
+function poCheckCard() {
+  const C = S.data.poCheck, n = C.n;
+  const li = (arr, empty) => arr.length ? arr.map((p) => `<button data-gopo="${esc(p.id)}" style="display:flex;justify-content:space-between;gap:8px;width:100%;text-align:left;background:#fff;border:0;border-top:1px solid #EEF1F5;padding:8px 2px;cursor:pointer;color:var(--ink);font:inherit"><span><b>${esc(p.cust)}</b> <span class="mut">${esc(p.no || 'No PO no')}${p.bill ? ' · ' + esc(p.bill) : ''}</span></span><span class="tag ${p.left <= 0 ? 't-bad' : p.left === 1 ? 't-warn' : ''}">${p.left < 0 ? -p.left + ' days past' : p.left === 0 ? 'Last day today' : p.left === 1 ? 'Ends tomorrow' : p.left + ' days left'}</span></button>`).join('') : `<p class="mut" style="margin:4px 0">${empty}</p>`;
+  const sec = (title, arr, cls, empty) => `<div style="flex:1 1 280px;min-width:0"><div class="row" style="align-items:center"><b>${title}</b><span class="tag ${arr.length ? cls : 't-ok'}">${arr.length}</span></div>${li(arr, empty)}</div>`;
+  return `<div class="card" style="border-color:${n.today || n.unbilled ? '#E8B4AC' : 'var(--line)'}"><div class="row" style="align-items:center"><h2 style="margin:0">PO check · ${esc(C.at)}${C.old ? ' (yesterday)' : ''}</h2><span class="mut">Next check ${esc(C.next)} · runs 8 am, 12 pm, 3 pm, 6 pm</span></div>
+    <div class="row" style="margin-top:6px;gap:16px;align-items:flex-start">
+      ${sec('Not billed, ends in 2 days', C.unbilled, 't-bad', 'All POs ending soon are billed.')}
+      ${sec('Last day today', C.today, 't-bad', 'No PO ends today.')}
+      ${sec('Ends tomorrow', C.tomorrow, 't-warn', 'No PO ends tomorrow.')}
+      ${sec('Photo orders to confirm', C.confirm, 't-blue', 'Nothing waiting.')}
+      ${sec('Expired', C.expired, 't-bad', 'No expired POs.')}
+    </div><p class="mut" style="margin:8px 0 0">${n.open} open (to bill) · ${n.toDeliver} billed, to deliver. Tap a PO to open it.</p></div>`;
+}
+/* ---------------- owner: full dashboard (big screen) ---------------- */
+function ownerBoard() {
+  const d = S.data, o = d.owner, k = o.kpi, C = d.poCheck, D = d.dispatch || { shops: [] }, M = o.money || { total: 0, cash: 0, cheque: 0, upi: 0, other: 0, n: 0, rows: [] }, O = o.os, B = o.busy;
+  const sh = D.shops || [], by = {}; sh.forEach((s) => { const m = s.mode || 'Not set'; by[m] = (by[m] || 0) + 1; });
+  const urgent = sh.filter((s) => s.tier <= 3), val = sh.reduce((a, s) => a + (+s.value || 0), 0);
+  const tile = (v, l, red) => `<div class="kpi"><div class="v"${red ? ' style="color:var(--red)"' : ''}>${v}</div><div class="l">${l}</div></div>`;
+  const tr = (a, b, bold) => `<tr${bold ? ' class="tot"' : ''}><td>${a}</td><td class="n">${b}</td></tr>`;
+  const more = (go, txt) => `<div class="more"><button class="link" data-tabgo="${go}">${txt} ›</button></div>`;
+
+  const money = `<div class="card"><h2>Money received today</h2>
+    <table><tbody>
+      <tr class="sec"><td colspan="2">In the field (Staff app) · ${M.n} entr${M.n === 1 ? 'y' : 'ies'}</td></tr>
+      ${tr('Cash', inr(M.cash))}${tr('Cheque', inr(M.cheque))}${tr('UPI', inr(M.upi))}${M.other ? tr('Other', inr(M.other)) : ''}
+      ${tr('Field total', inr(M.total), 1)}
+      <tr class="sec"><td colspan="2">Received in Busy · NEFT, cheque deposits, adjustments</td></tr>
+      ${B ? `${tr('SSL', inr(B.ssl))}${tr('Ammana', inr(B.amm))}${tr('Busy total', inr(B.total), 1)}` : '<tr><td colspan="2" class="mut">Shows after the next Busy update (evening). The app compares two Busy updates to find what was paid.</td></tr>'}
+      ${tr('<b>Total received</b>', '<b>' + inr(M.total + (B ? B.total : 0)) + '</b>', 1)}
+    </tbody></table>
+    ${B ? `<p class="mut">Busy figure: between Busy updates of ${esc(B.from)} and ${esc(B.to)}, ${B.parties} parties. It also counts credit notes and journals, so check large items.</p>
+      <table><thead><tr><th>Paid / adjusted in Busy</th><th class="n">Amount</th></tr></thead><tbody>${B.top.slice(0, 8).map((p) => tr(esc(p.party), inr(p.amt))).join('')}</tbody></table>` : ''}
+    ${M.rows.length ? `<table style="margin-top:10px"><thead><tr><th>Field collection</th><th>Mode</th><th class="n">Amount</th></tr></thead><tbody>${M.rows.map((r) => `<tr><td>${esc(r.party)}<div class="mut">${esc(r.staff)} · ${esc(r.at)}</div></td><td>${esc(r.mode)}</td><td class="n">${inr(r.amt)}</td></tr>`).join('')}</tbody></table>` : ''}</div>`;
+
+  const bk = ['0–30 days', '31–60', '61–90', '91–150', 'Over 150'];
+  const os = O ? `<div class="card"><h2>Outstanding</h2>
+    <div class="kpis" style="grid-template-columns:repeat(2,1fr)">${tile(lakh(O.total), 'Total · ' + O.count + ' parties')}${tile(lakh(O.over90), 'Over 90 days', 1)}${tile(lakh(O.ssl), 'SSL')}${tile(lakh(O.amm), 'Ammana')}</div>
+    <table><thead><tr>${bk.map((b) => `<th class="n">${b}</th>`).join('')}</tr></thead><tbody><tr>${O.buckets.map((x, i) => `<td class="n"${i >= 3 ? ' style="color:var(--red)"' : ''}>${lakh(x)}</td>`).join('')}</tr></tbody></table>
+    <table style="margin-top:10px"><thead><tr><th>Paymaster grade</th><th class="n">Parties</th><th class="n">Due</th><th class="n">Over 90 days</th></tr></thead><tbody>
+      ${O.grades.map((g) => `<tr><td>${g.grade === '–' ? 'Not graded' : 'Grade ' + g.grade}</td><td class="n">${g.count}</td><td class="n">${lakh(g.due)}</td><td class="n">${lakh(g.over90)}</td></tr>`).join('')}</tbody></table>
+    <table style="margin-top:10px"><thead><tr><th>Largest dues</th><th class="n">Total</th><th class="n">Over 90</th><th class="n">Oldest</th></tr></thead><tbody>
+      ${O.top.slice(0, 10).map((p) => `<tr><td>${esc(p.party)}</td><td class="n">${lakh(p.total)}</td><td class="n">${p.b[3] + p.b[4] ? lakh(p.b[3] + p.b[4]) : '–'}</td><td class="n">${p.oldest} d</td></tr>`).join('')}</tbody></table>
+    <p class="mut">Busy data of ${esc(O.stamp.replace('Busy data of', '').trim())}</p></div>`
+    : '<div class="card"><h2>Outstanding</h2><p class="mut">Could not read the outstanding sheet just now. Tap Refresh.</p></div>';
+
+  const attention = `<div class="card"><h2>Needs your attention</h2>${o.alerts.length ? `<table><tbody>${o.alerts.map((a) => `<tr><td><span class="tag ${a.lvl === 'bad' ? 't-bad' : 't-warn'}">${esc(a.t)}</span><div>${esc(a.d)}</div></td></tr>`).join('')}</tbody></table>` : '<p class="mut">Nothing so far today.</p>'}</div>`;
+  const dispatch = `<div class="card"><h2>Dispatch today</h2><table><tbody>${tr('Shops waiting', sh.length)}${tr('Value', lakh(val))}${tr('Urgent (PO date or 3+ days)', urgent.length ? `<span style="color:var(--red)">${urgent.length}</span>` : 0)}
+      ${Object.keys(by).map((m) => tr(esc(m), by[m])).join('')}</tbody></table>
+    <p class="mut">${D.savedAt ? 'Plan saved by office at ' + esc(D.savedAt) : 'Office has not saved today\'s plan yet.'}</p>${more('dispatch', 'Open dispatch')}</div>`;
+  const staff = `<div class="card"><h2>Staff today</h2><table><thead><tr><th>Name</th><th class="n">Entries</th><th>Last</th></tr></thead><tbody>${o.people.filter((p) => p.n).map((p) => `<tr><td>${esc(p.name)}</td><td class="n">${p.n}</td><td class="mut">${esc(p.last)} · ${esc(p.where)}</td></tr>`).join('') || '<tr><td colspan="3" class="mut">No entries yet today.</td></tr>'}</tbody></table>${more('today', 'Today in detail')}</div>`;
+  const holds = `<div class="card"><h2>Holds</h2>${d.holds.length ? `<table><tbody>${d.holds.map((h) => `<tr><td>${esc(h.party)}<div class="mut">${esc(h.reason)}</div></td><td><span class="tag t-bad">${esc(h.type)}</span></td></tr>`).join('')}</tbody></table>` : '<p class="mut">No party on hold.</p>'}${more('holds', 'Manage holds')}</div>`;
+  const rank = `<div class="card"><h2>Portal ranking · 28 days</h2><table><tbody>${(o.ranking || []).filter((r) => !r.few).slice(0, 6).map((r, i) => tr((i + 1) + '. ' + esc(r.name), r.score)).join('') || '<tr><td class="mut">Not enough entries.</td></tr>'}</tbody></table>${more('ranking', 'Full ranking')}</div>`;
+  const pos = C ? `<div class="card"><h2>POs · check at ${esc(C.at)}</h2><table><tbody>${tr('To confirm', C.n.confirm)}${tr('Open, to bill', C.n.open)}${tr('Billed, to deliver', C.n.toDeliver)}
+      ${tr('Not billed, ends in 2 days', C.n.unbilled ? `<span style="color:var(--red)">${C.n.unbilled}</span>` : 0)}${tr('Expired', C.n.expired ? `<span style="color:var(--red)">${C.n.expired}</span>` : 0)}</tbody></table>
+    <p class="mut">Next check ${esc(C.next)}.</p>${more('pos', 'Open POs')}</div>` : '';
+
+  return `<div class="card"><div class="kpis">
+      ${tile(lakh(k.delivered), 'Delivered today · ' + k.billCount + ' bills')}${tile(lakh(k.transporter), 'By transporter · ' + k.dispatches)}
+      ${tile(inr(M.total + (B ? B.total : 0)), 'Received (field today + Busy)')}${tile(O ? lakh(O.total) : '–', 'Outstanding')}
+      ${tile(k.calls + ' / ' + k.orders, 'Shop calls / orders')}${tile(k.problems, 'Could not deliver', k.problems)}</div></div>
+    ${salesCard()}
+    <div class="cols">
+      <div>${money}${attention}</div>
+      <div>${os}</div>
+      <div>${pos}${dispatch}${staff}${holds}${rank}</div>
+    </div>`;
+}
+
+/* ---------------- owner: sales chart on the Dashboard (15 Dec 2026) ---------------- */
+function salesLoad(fresh) {
+  if (S.salesLoading) return; S.salesLoading = 1;
+  call('salesChart', S.token, !!fresh).then((r) => { S.sales = r; S.salesLoading = 0; if (S.tab === 'board') render(); })
+    .catch((e) => { S.sales = { months: [], note: e.message }; S.salesLoading = 0; if (S.tab === 'board') render(); });
+}
+function salesCard() {
+  const V = S.sales;
+  if (!V) return '<div class="card"><h2>Sales</h2><p class="mut">Loading sales from the Busy export…</p></div>';
+  if (!V.months.length) return `<div class="card"><h2>Sales</h2><p class="mut">${esc(V.note || 'No sales data yet.')}</p></div>`;
+  const MN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const by = {}; V.months.forEach((m) => { by[m.ym] = m; });
+  const slots = []; for (let i = 0; i < 12; i++) { const mm = ((i + 3) % 12) + 1, yy = V.fyY + (mm < 4 ? 1 : 0), ym = yy + '-' + ('0' + mm).slice(-2), lyym = (yy - 1) + '-' + ('0' + mm).slice(-2); slots.push({ ym, label: MN[mm - 1], v: by[ym] ? by[ym].v : 0, ly: by[lyym] ? by[lyym].v : 0 }); }
+  const hasLy = slots.some((s) => s.ly), max = Math.max(1, ...slots.map((s) => Math.max(s.v, s.ly)));
+  const W = 1040, H = 230, top = 24, base = 196, slot = (W - 20) / 12, bw = hasLy ? slot * 0.36 : slot * 0.62;
+  const L = (v) => v >= 1e7 ? (v / 1e7).toFixed(2) + ' Cr' : Math.round(v / 1e5) + ' L';
+  const bars = slots.map((s, i) => {
+    const x0 = 10 + i * slot, h = (v) => Math.round((v / max) * (base - top)), part = s.ym === V.cur;
+    const ly = hasLy && s.ly ? `<rect x="${(x0 + slot / 2 - bw - 1).toFixed(1)}" y="${base - h(s.ly)}" width="${bw.toFixed(1)}" height="${h(s.ly)}" fill="#C9D3E0"><title>${s.label} last year: ${L(s.ly)}</title></rect>` : '';
+    const xc = hasLy ? x0 + slot / 2 + 1 : x0 + (slot - bw) / 2;
+    const cur = s.v ? `<rect x="${xc.toFixed(1)}" y="${base - h(s.v)}" width="${bw.toFixed(1)}" height="${h(s.v)}" fill="${part ? '#8FB0DA' : '#1E5BB8'}"><title>${s.label}: ${L(s.v)}${part ? ' (so far)' : ''}</title></rect><text x="${(xc + bw / 2).toFixed(1)}" y="${base - h(s.v) - 6}" text-anchor="middle" font-size="11" fill="#1F2D3D">${L(s.v)}</text>` : '';
+    return ly + cur + `<text x="${(x0 + slot / 2).toFixed(1)}" y="${base + 16}" text-anchor="middle" font-size="12" fill="${part ? '#1E5BB8' : '#66758A'}"${part ? ' font-weight="700"' : ''}>${s.label}</text>`;
+  }).join('');
+  const pct = (a, b) => b ? Math.round((a - b) / b * 100) : null;
+  const arrow = (p) => p == null ? '' : `<span style="color:${p >= 0 ? 'var(--green)' : 'var(--red)'};font-weight:600">${p >= 0 ? '▲' : '▼'} ${Math.abs(p)}%</span>`;
+  const day = +V.last.slice(8), mName = MN[+V.cur.slice(5) - 1], pName = MN[+V.prev.slice(5) - 1];
+  const kp = (v, l, extra) => `<div class="kpi"><div class="v">${v}</div><div class="l">${l}${extra ? '<br>' + extra : ''}</div></div>`;
+  return `<div class="card"><div class="row" style="align-items:center"><h2 style="flex:1;margin-bottom:8px">Sales · FY ${V.fyY}-${String(V.fyY + 1).slice(2)}</h2><button class="link" id="salesFresh">Reload</button></div>
+    <div class="kpis">
+      ${kp(lakh(V.curV), mName + ' so far (1–' + day + ')', arrow(pct(V.curV, V.prevSame)) + ' vs ' + pName + ' 1–' + day)}
+      ${kp(lakh(V.prevV), pName + ' (full month)')}
+      ${kp(lakh(V.ytd), 'This year so far', V.ly ? arrow(pct(V.ytd, V.ly)) + ' vs last year' : '')}
+      ${kp(V.months.filter((m) => m.ym === V.cur)[0] ? V.months.filter((m) => m.ym === V.cur)[0].n : 0, 'Bills in ' + mName)}
+    </div>
+    <div class="scroll"><svg viewBox="0 0 ${W} ${H}" style="width:100%;min-width:560px;height:auto;display:block" role="img" aria-label="Sales by month">
+      <line x1="10" x2="${W - 10}" y1="${base}" y2="${base}" stroke="#D8DEE6"/>${bars}</svg></div>
+    <p class="mut" style="margin:2px 0 10px">${hasLy ? 'Grey = same month last year. ' : ''}Light blue = this month so far. Before GST, sales returns not deducted. From Busy export up to ${esc(V.last.split('-').reverse().join('-'))}.${hasLy ? '' : ' Upload last year\'s sales export to compare with last year.'}</p>
+    <div class="cols" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">
+      <div><table><thead><tr><th>Customer type</th><th class="n">${mName} so far</th><th class="n">${pName}</th><th class="n">This year</th></tr></thead><tbody>
+        ${V.types.map((t) => `<tr><td>${esc(t.t)}</td><td class="n">${lakh(t.cur)}</td><td class="n">${lakh(t.prev)}</td><td class="n">${lakh(t.ytd)}</td></tr>`).join('')}</tbody></table></div>
+      <div><table><thead><tr><th>Top customers</th><th class="n">${mName} so far</th><th class="n">${pName}</th></tr></thead><tbody>
+        ${V.top.slice(0, 8).map((t) => `<tr><td>${esc(t.p)}</td><td class="n">${lakh(t.cur)}</td><td class="n">${lakh(t.prev)}</td></tr>`).join('')}</tbody></table></div>
+    </div></div>`;
+}
+bind.board = () => {
+  if (!S.sales) { salesLoad(false); return; }
+  if ($('#salesFresh')) $('#salesFresh').onclick = () => { S.sales = null; render(); salesLoad(true); };
+};
+/* ---------------- owner: savings ---------------- */
+function savingsView() {
+  const V = S.sav; if (!V) return '<div class="card mut">Loading savings…</div>';
+  const ms = V.months, cfg = V.cfg, tot = ms.reduce((a, m) => a + m.mins, 0), val = ms.reduce((a, m) => a + m.value, 0), cur = ms[ms.length - 1];
+  const hrs = (m) => (m / 60).toFixed(m < 600 ? 1 : 0);
+  return `<div class="card"><div class="kpis">
+      <div class="kpi"><div class="v">${hrs(tot)} h</div><div class="l">Staff time saved since ${esc(V.start.split('-').reverse().join('-'))}</div></div>
+      <div class="kpi"><div class="v">${inr(val)}</div><div class="l">Value at ${inr(cfg.rate)} an hour</div></div>
+      <div class="kpi"><div class="v">${cur ? inr(cur.value) : '–'}</div><div class="l">${cur ? esc(cur.label) + ' so far' : 'This month'}</div></div></div></div>
+    <div class="card"><h2>What the apps did, month by month</h2><div class="scroll"><table>
+      <thead><tr><th>Work</th><th class="n">Minutes saved each</th>${ms.map((m) => `<th class="n">${esc(m.label)}</th>`).join('')}</tr></thead>
+      <tbody>${V.items.map((it) => `<tr><td>${esc(it.l)}</td><td class="n">${cfg.min[it.k]}</td>${ms.map((m) => `<td class="n">${(m.c[it.k] || 0).toLocaleString('en-IN')}</td>`).join('')}</tr>`).join('')}
+        <tr class="tot"><td>Hours saved</td><td></td>${ms.map((m) => `<td class="n">${hrs(m.mins)}</td>`).join('')}</tr>
+        <tr class="tot"><td>Value</td><td></td>${ms.map((m) => `<td class="n">${inr(m.value)}</td>`).join('')}</tr></tbody></table></div>
+      <p class="mut">Counted from the Work Information Portal and this app. Change the minutes or the hourly rate below if they don't match your office.</p></div>
+    <div class="card"><h2>Settings</h2><table><tbody>
+      ${V.items.map((it) => `<tr><td>${esc(it.l)}</td><td class="n"><input type="number" min="0" max="600" data-min="${it.k}" value="${cfg.min[it.k]}" style="width:90px;text-align:right"> min</td></tr>`).join('')}
+      <tr><td>Hourly cost of office / field staff time</td><td class="n">₹ <input type="number" min="0" id="savRate" value="${cfg.rate}" style="width:90px;text-align:right"></td></tr></tbody></table>
+      <div style="margin-top:12px"><button class="btn b-blue" id="savSave">Save</button></div></div>`;
+}
+bind.savings = () => {
+  if (!S.sav) { call('savings', S.token, false).then((r) => { S.sav = r; if (S.tab === 'savings') render(); }).catch(fail); return; }
+  $('#savSave').onclick = async () => {
+    const min = {}; document.querySelectorAll('[data-min]').forEach((i) => { min[i.dataset.min] = +i.value; });
+    try { S.sav = await call('saveSavingsCfg', S.token, { rate: +$('#savRate').value, min }); toast('Saved'); render(); } catch (e) { fail(e); }
+  };
+};
+/* ---------------- office in-charge (Saravanan): my desk ---------------- */
+function officeDesk() {
+  const d = S.data, C = d.poCheck, D = d.dispatch || { shops: [] }, sh = D.shops || [];
+  const urgent = sh.filter((s) => s.tier <= 3 && !s.closed), trans = sh.filter((s) => s.mode === 'Transporter');
+  const step = (n, t, sub, btn, go) => `<div class="card" style="margin:0;display:flex;flex-direction:column;gap:6px"><div class="row" style="align-items:center"><b>${t}</b><span class="tag ${n ? 't-warn' : 't-ok'}">${n}</span></div><span class="mut">${sub}</span><button class="btn ${n ? 'b-blue' : 'b-plain'}" data-tabgo="${go}">${btn}</button></div>`;
+  return `<div class="card"><h2 style="margin:0">Good day, ${esc(d.me.name)}</h2><p class="mut" style="margin:4px 0 0">Your desk: POs to confirm and bill, today's dispatch, and shops going by transporter. PO checks run at 8 am, 12 pm, 3 pm and 6 pm.</p></div>
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin-bottom:12px">
+      ${step(C ? C.n.confirm : 0, '1. Confirm new POs', 'Email POs and David\'s photo orders: check items, then confirm.', 'Open POs', 'pos')}
+      ${step(C ? C.n.open : 0, '2. Bill open POs', 'Bill in Busy, then type the bill no. on the PO ("Mark billed").', 'Open POs', 'pos')}
+      ${step(urgent.length, '3. Plan today\'s dispatch', 'Assign van, bike or transporter; urgent shops are on top.', 'Open dispatch plan', 'dispatch')}
+      ${step(trans.length, '4. Transporter shops', 'Book these with the transporter and enter them in the Staff app.', 'Open dispatch plan', 'dispatch')}
+    </div>
+    ${C ? poCheckCard() : ''}
+    <div class="card"><h2>Urgent shops today</h2>${urgent.slice(0, 12).map((s) => `<div class="row" style="padding:6px 0;border-bottom:1px solid #EEF1F5"><span><b>${esc(s.party)}</b> <span class="mut">${esc(s.bills)} · ${inr(s.value)}</span></span><span class="tag ${s.tier <= 2 ? 't-bad' : 't-warn'}">${esc(s.why)}</span></div>`).join('') || '<p class="mut">No urgent shops.</p>'}</div>`;
+}
+/* ---------------- transporter deliveries + bill photos (office) ---------------- */
+function transView() {
+  const T = S.trans, U = S.ui.tr || (S.ui.tr = { days: 15, missing: false });
+  if (!T) return '<div class="card mut">Loading transporter deliveries…</div>';
+  const rows = T.rows.filter((r) => !U.missing || !r.photo);
+  const noPhoto = T.rows.filter((r) => !r.photo).length, val = T.rows.reduce((a, r) => a + r.amount, 0);
+  const days = {}; rows.forEach((r) => { (days[r.day] || (days[r.day] = [])).push(r); });
+  const up = U.up && T.rows.find((r) => r.row === U.up.row);
+  const dayLabel = (d) => { const x = new Date(d + 'T12:00:00+05:30'); return x.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' }); };
+  const card = (r) => `<div class="row" style="padding:10px 0;border-bottom:1px solid #E6EAEF;align-items:center">
+      <div style="flex:1;min-width:220px"><b>${esc(r.party)}</b><div class="mut">${esc(r.bill)} · ${inr(r.amount)} · ${esc(r.transporter || 'Transporter not set')}${r.cases ? ' · ' + esc(r.cases) + ' cases' : ''}${r.cost ? ' · freight ' + inr(r.cost) : ''}</div><div class="mut">${esc(r.at)} · ${esc(r.staff)}</div></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+        ${r.photo ? `<a class="tag t-ok" href="${esc(r.photo)}" target="_blank" rel="noopener">Bill copy ✓</a>` : '<span class="tag t-bad">No bill copy</span>'}
+        ${r.ack ? `<a class="tag t-ok" href="${esc(r.ack)}" target="_blank" rel="noopener">Ack ✓</a>` : '<span class="tag">No ack</span>'}
+        <button class="btn ${r.photo ? 'b-plain' : 'b-blue'}" style="min-height:36px" data-up="${r.row}" data-kind="bill">${r.photo ? 'Replace bill' : 'Add bill copy'}</button>
+        <button class="btn b-plain" style="min-height:36px" data-up="${r.row}" data-kind="ack">${r.ack ? 'Replace ack' : 'Add ack'}</button>
+      </div></div>`;
+  return `<div class="card"><div class="kpis">
+      <div class="kpi"><div class="v">${T.rows.length}</div><div class="l">Sent by transporter · last ${T.days} days</div></div>
+      <div class="kpi"><div class="v">${lakh(val)}</div><div class="l">Bill value</div></div>
+      <div class="kpi"><div class="v"${noPhoto ? ' style="color:var(--red)"' : ''}>${noPhoto}</div><div class="l">Without bill copy</div></div></div>
+    <div class="row" style="align-items:center;justify-content:flex-start;gap:8px">
+      <div class="opt">${[7, 15, 30].map((d) => `<button type="button" class="${T.days === d ? 'on' : ''}" data-trdays="${d}">Last ${d} days</button>`).join('')}</div>
+      <div class="opt"><button type="button" class="${U.missing ? 'on' : ''}" id="trMissing">Only without bill copy</button></div></div></div>
+    ${up ? `<div class="card" id="trUpload" style="border-color:var(--blue)"><h2>${U.up.kind === 'ack' ? 'Acknowledgement' : 'Bill copy / LR'} for ${esc(up.bill)}</h2>
+      <p style="margin:0 0 8px"><b>${esc(up.party)}</b> · ${inr(up.amount)} · ${esc(up.transporter)}</p>
+      <label class="f" for="trFile">Take photos (one per page) or pick a PDF</label>
+      <input id="trFile" type="file" accept="image/\*,application/pdf" multiple>
+      <p class="mut" id="trPicked">Several photos become one PDF. Up to 10 pages.</p>
+      <div class="row" style="margin-top:10px;justify-content:flex-start"><button class="btn b-plain" id="trCancel">Cancel</button><button class="btn b-blue" id="trSend" disabled>Upload</button></div></div>` : ''}
+    ${Object.keys(days).length ? Object.keys(days).map((d) => `<div class="card"><h2>${esc(dayLabel(d))} · ${days[d].length} bill${days[d].length > 1 ? 's' : ''}</h2>${days[d].map(card).join('')}</div>`).join('')
+      : `<div class="card mut">${U.missing ? 'Every transporter bill in this period has a bill copy.' : 'No transporter deliveries entered in this period.'}</div>`}`;
+}
+function transLoad() { call('transList', S.token, (S.ui.tr || {}).days || 15).then((r) => { S.trans = r; if (S.tab === 'trans') render(); }).catch(fail); }
+bind.trans = () => {
+  if (!S.trans) { transLoad(); return; }
+  const U = S.ui.tr;
+  document.querySelectorAll('[data-trdays]').forEach((b) => (b.onclick = () => { U.days = +b.dataset.trdays; S.trans = null; U.up = null; render(); }));
+  if ($('#trMissing')) $('#trMissing').onclick = () => { U.missing = !U.missing; render(); };
+  document.querySelectorAll('[data-up]').forEach((b) => (b.onclick = () => { U.up = { row: +b.dataset.up, kind: b.dataset.kind }; render(); const c = $('#trUpload'); if (c && c.scrollIntoView) c.scrollIntoView({ behavior: 'smooth', block: 'center' }); }));
+  if (!$('#trUpload')) return;
+  $('#trCancel').onclick = () => { U.up = null; render(); };
+  $('#trFile').onchange = () => {
+    const fs = [...$('#trFile').files], pdf = fs.find((f) => /pdf/i.test(f.type) || /\.pdf$/i.test(f.name));
+    $('#trPicked').textContent = !fs.length ? 'Nothing picked.' : pdf ? (fs.length > 1 ? 'Pick one PDF on its own, or only photos.' : 'PDF: ' + pdf.name + ' (' + Math.round(pdf.size / 1024) + ' KB)') : fs.length + ' photo' + (fs.length > 1 ? 's' : '') + ' → one PDF' + (fs.length > 10 ? ' (only the first 10 are used)' : '');
+    $('#trSend').disabled = !fs.length || (pdf && fs.length > 1) || (pdf && pdf.size > 15 * 1024 * 1024);
+  };
+  $('#trSend').onclick = async () => {
+    const fs = [...$('#trFile').files], pdf = fs.find((f) => /pdf/i.test(f.type) || /\.pdf$/i.test(f.name)), r = S.trans.rows.find((x) => x.row === U.up.row);
+    $('#trSend').disabled = true; $('#trSend').textContent = 'Uploading…';
+    try {
+      const p = { row: r.row, bill: r.bill, kind: U.up.kind, days: S.trans.days };
+      if (pdf) p.pdf = await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1]); fr.onerror = rej; fr.readAsDataURL(pdf); });
+      else p.images = await Promise.all(fs.slice(0, 10).map((f) => shrinkTo(f, 1600, 0.75)));
+      S.trans = await call('transPhoto', S.token, p); U.up = null; toast((p.kind === 'ack' ? 'Acknowledgement' : 'Bill copy') + ' saved for ' + r.bill); render();
+    } catch (e) { $('#trSend').disabled = false; $('#trSend').textContent = 'Upload'; fail(e); }
+  };
+};
+function shrinkTo(file, max, q) {
+  return new Promise((res, rej) => { const img = new Image(), r = new FileReader(); r.onerror = rej; r.onload = () => { img.onerror = rej; img.onload = () => { const k = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); res(c.toDataURL('image/jpeg', q).split(',')[1]); }; img.src = r.result; }; r.readAsDataURL(file); });
+}
+/* ---------------- PO register ---------------- */
+const PO_ST = { confirm: ['Not confirmed', 't-bad'], open: ['Confirmed', 't-warn'], ready: ['Cleared for billing', 't-ok'], billed: ['Billed – to deliver', 't-blue'], part: ['Delivered · part', 't-ok'], hold: ['On hold', 't-bad'], delivered: ['Delivered', 't-ok'], returned: ['Delivered · return', 't-bad'], expired: ['Expired', 't-bad'], cancelled: ['Cancelled', ''] };
+const PO_TILES = [['confirm', 'Not confirmed'], ['open', 'Confirmed'], ['ready', 'Cleared for billing'], ['soon', 'Expiring in 2 days'], ['billed', 'Billed / to deliver'], ['done', 'Delivered'], ['all', 'Total POs']];
+const poPhone = () => window.innerWidth < 700;
+const PO_SRC = ['Email', 'WhatsApp', 'Phone', 'Visit', 'Office'];
+const poPending = (p) => ['confirm', 'open', 'ready', 'billed', 'hold'].indexOf(p.st) >= 0;
+const poLeft = (p, t) => p.last ? Math.round((Date.parse(p.last) - Date.parse(t)) / 864e5) : null;
+const poSoon = (p, t) => poPending(p) && poLeft(p, t) !== null && poLeft(p, t) <= 2;
+const poIn = (p, k, t) => k === 'all' || (k === 'act' ? ['confirm', 'open', 'hold'].indexOf(p.st) >= 0 || poSoon(p, t) : k === 'soon' ? poPending(p) && poLeft(p, t) !== null && poLeft(p, t) >= 0 && poLeft(p, t) <= 2 : k === 'done' ? ['delivered', 'returned', 'part'].indexOf(p.st) >= 0 : k === 'confirm' ? p.st === 'confirm' || p.st === 'hold' : p.st === k);
+const dd = (d) => d ? new Date(d + 'T12:00:00').toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' }) : '–';
+function poLeftTag(p, t) {
+  if (!poPending(p)) return '';
+  const d = poLeft(p, t); if (d === null) return '';
+  if (d < 0) return `<span class="tag t-bad">${-d} day${d === -1 ? '' : 's'} past</span>`;
+  if (d === 0) return '<span class="tag t-bad">Last day today</span>';
+  return `<span class="tag ${d <= 2 ? 't-warn' : ''}">${d} day${d === 1 ? '' : 's'} left</span>`;
+}
+async function poLoad() { try { S.po = await call('poList', S.token); render(); } catch (e) { fail(e); } }
+
+const PO_KIND = (c) => /zepto|kirana ?kart|blink|swiggy|instamart|bigbasket|innovative retail/i.test(c) ? 'qc' : /d ?mart|avenue super|kpn|pothys|lu ?lu|jeyachandran|jeyarama|apollo|paarr|kaleesuwari|saravana|wonderla/i.test(c) ? 'mt' : 'gt';
+const poAmm = (p) => /ammana/i.test((p.note || '') + ' ' + (p.cust || ''));
+const poVal = (p) => (p.lines || []).reduce((a, l) => a + (+l.v || 0), 0);
+const OWN_STEPS = [['confirm', '1. Not confirmed', 'You approve'], ['open', '2. Stock check', 'You or Saravanan'], ['ready', '3. To bill', 'Kavitha, Visanth, Murugan'], ['billed', '4. To deliver', 'Saravanan'], ['done', '5. Delivered', 'From the Staff app']];
+const OWN_VIEWS = [['all', 'All POs', 'Every PO, search all'], ['expired', 'Expired', 'Last date passed, not delivered'], ['cancelled', 'Cancelled', 'By you or the customer']];
+const OFF_STEPS = [['open', 'Stock check', 'Approved by the owner. Check stock and send each PO for billing.'], ['billed', 'To deliver', 'Billed by Accounts. Assign each bill: how it goes and who goes (1 or 2 people).'], ['done', 'Delivered', 'Marked from the delivery entry (Route app or Staff app).']];
+const PO_SORT = [['upd', 'Latest updated'], ['exp', 'Expiring soonest'], ['wait', 'Waiting longest'], ['new', 'Newest PO date'], ['val', 'Highest value'], ['az', 'Customer A–Z']];
+const PO_CHIPS = [['', 'All'], ['qc', 'Quick commerce'], ['mt', 'Modern trade'], ['ssl', 'SSL'], ['amm', 'Ammana']];
+function poSortFn(k) {
+  const lastK = (p) => p.last || '9999';
+  return { upd: (a, b) => (b.upd || 0) - (a.upd || 0), exp: (a, b) => lastK(a).localeCompare(lastK(b)), wait: (a, b) => (a.upd || 0) - (b.upd || 0),
+    new: (a, b) => String(b.poDate).localeCompare(String(a.poDate)), val: (a, b) => poVal(b) - poVal(a), az: (a, b) => String(a.cust).localeCompare(String(b.cust)) }[k] || ((a, b) => lastK(a).localeCompare(lastK(b)));
+}
+function poMenu(p) {
+  const it = (act, l, red) => `<button data-mact="${act}" data-id="${esc(p.id)}" style="display:block;width:100%;text-align:left;background:#fff;border:0;border-radius:4px;padding:10px 12px;font-size:14px;color:${red ? 'var(--red)' : 'var(--ink)'}">${l}</button>`;
+  const pend = poPending(p) || p.st === 'expired';
+  return `<div role="menu" style="position:absolute;right:0;top:46px;z-index:6;width:220px;background:#fff;border:1px solid #C3CBD6;border-radius:8px;padding:4px;box-shadow:0 8px 24px rgba(30,58,95,.16)">
+    ${it('open', 'Open PO details')}${p.photo ? `<a href="${esc(p.photo)}" target="_blank" rel="noopener" style="display:block;padding:10px 12px;font-size:14px;color:var(--ink);text-decoration:none">Open order photo</a>` : ''}
+    ${p.st === 'hold' ? it('release', 'Release hold') : pend ? it('hold', 'Put on hold') : ''}${pend ? it('extend', 'Move last date') : ''}${it('edit', 'Edit items or qty')}
+    ${p.st === 'cancelled' ? it('reopen', 'Reopen') : ''}${pend ? it('notpo', 'Not a PO – remove') : ''}${pend ? '<div style="border-top:1px solid #E6EAEF;margin:4px 0"></div>' + it('cancel', 'Cancel PO', 1) : ''}</div>`;
+}
+function poView() {
+  const D = S.po, U = S.ui, role = S.data.me.role, own = role === 'owner';
+  if (!D) return '<div class="card mut">Loading POs…</div>';
+  if (U.poForm) return poFormView(true);
+  if (U.asg) return assignView();
+  if (U.poSel) return poDetail();
+  const t = D.today;
+  if (!own) {
+    const f = OFF_STEPS.some((x) => x[0] === U.poF) ? U.poF : 'open', step = OFF_STEPS.find((x) => x[0] === f);
+    const list = D.pos.filter((p) => poIn(p, f, t)).sort(f === 'done' ? poSortFn('upd') : poSortFn('exp'));
+    return `<div class="grid" style="grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px">${OFF_STEPS.map(([k, l]) => { const n = D.pos.filter((p) => poIn(p, k, t)).length, on = f === k;
+        return `<button data-pof="${k}" style="min-height:64px;border-radius:8px;border:${on ? '0' : '1px solid var(--line)'};background:${on ? 'var(--navy)' : '#fff'};color:${on ? '#fff' : 'var(--ink)'};padding:8px 6px"><div style="font-size:22px;font-weight:700">${n}</div><div style="font-size:13px">${l}</div></button>`; }).join('')}</div>
+      <div class="card"><p class="mut" style="margin:0 0 6px">${step[2]}</p>
+      ${list.map((p) => `<button data-po="${esc(p.id)}" style="display:block;width:100%;text-align:left;background:#fff;border:1px solid ${p.last && poLeft(p, t) !== null && poLeft(p, t) <= 0 && poPending(p) ? '#D9A39C' : 'var(--line)'};border-radius:8px;padding:12px;margin-top:8px;color:var(--ink);font:inherit">
+        <div class="row"><b style="font-size:15px">${esc(p.cust)}</b>${poLeftTag(p, t) || `<span class="tag ${PO_ST[p.st][1]}">${PO_ST[p.st][0]}</span>`}</div>
+        <div class="mut">${esc(p.no || 'No PO no')} · ${p.lines.length} item${p.lines.length === 1 ? '' : 's'}${poVal(p) ? ' · ' + inr(poVal(p)) : ''}${p.bill ? ' · bill ' + esc(p.bill) : ''}${poAmm(p) ? ' · bill from Ammana' : ''}</div></button>${f === 'billed' ? asgStrip(p) : ''}`).join('') || '<p class="mut">Nothing here.</p>'}</div>`;
+  }
+  const f = U.poF || 'confirm', q = (U.poQ || '').toLowerCase(), ch = U.poChip || '', srt = U.poSort || 'upd';
+  const chipOk = (p) => !ch || (ch === 'amm' ? poAmm(p) : ch === 'ssl' ? !poAmm(p) : PO_KIND(p.cust) === ch);
+  const list = D.pos.filter((p) => poIn(p, f, t) && chipOk(p) && (!q || (p.cust + ' ' + p.no + ' ' + p.bill).toLowerCase().indexOf(q) >= 0)).sort(poSortFn(srt));
+  const tileB = (k, l, sub, dash) => { const n = D.pos.filter((p) => poIn(p, k, t)).length, on = f === k;
+    return `<button data-pof="${k}" style="text-align:left;min-height:84px;border-radius:8px;padding:10px 12px;background:${dash ? '#F8FAFC' : '#fff'};border:${on ? '2px solid var(--navy)' : (dash ? '1px dashed #C3CBD6' : '1px solid var(--line)')};color:var(--ink)">
+      <div style="font-size:12.5px;font-weight:600;color:${k === 'expired' ? 'var(--red)' : k === 'done' ? 'var(--green)' : 'var(--mut)'}">${l}</div><div style="font-size:26px;font-weight:700;line-height:1.2">${n}</div><div class="mut" style="font-size:11.5px">${sub}</div></button>`; };
+  const soon = D.pos.filter((p) => ['confirm', 'open', 'ready'].indexOf(p.st) >= 0 && poLeft(p, t) !== null && poLeft(p, t) <= 1).length;
+  const title = (OWN_STEPS.concat(OWN_VIEWS).find((x) => x[0] === f) || ['', 'POs'])[1].replace(/^\d\. /, '');
+  return `<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px">
+      <div style="flex:5 1 560px;display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px">${OWN_STEPS.map(([k, l, s]) => tileB(k, l, s)).join('')}</div>
+      <div style="flex:3 1 320px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">${OWN_VIEWS.map(([k, l, s]) => tileB(k, l, s, 1)).join('')}</div></div>
+    ${soon ? `<div class="hold" style="background:#FFF6E8;color:var(--amber)"><b>${soon} PO${soon > 1 ? 's' : ''} end today or tomorrow and are not billed yet.</b> Approve or move them first.</div>` : ''}
+    <div class="card"><div class="row" style="align-items:center"><h2 style="margin:0;border:0;padding:0">${esc(title)} <span class="mut">(${list.length})</span></h2>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><input id="poQ" type="search" value="${esc(U.poQ || '')}" placeholder="Search customer, PO or bill no" aria-label="Search POs" style="min-height:42px;width:230px">
+      <select id="poSort" aria-label="Sort" style="min-height:42px">${PO_SORT.map(([k, l]) => `<option value="${k}"${srt === k ? ' selected' : ''}>${k === 'upd' ? 'Sort: ' : ''}${l}</option>`).join('')}</select>
+      <button class="btn b-plain" id="poNew" style="min-height:42px">+ Add PO</button></div></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 4px">${PO_CHIPS.map(([k, l]) => `<button data-chip="${k}" style="min-height:34px;border-radius:999px;padding:0 14px;font-size:13px;border:1px solid ${ch === k ? 'var(--navy)' : '#C3CBD6'};background:${ch === k ? 'var(--navy)' : '#fff'};color:${ch === k ? '#fff' : 'var(--ink)'}">${l}</button>`).join('')}</div>
+      ${list.map((p) => `<div style="position:relative;display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-top:1px solid #EEF1F5;padding:10px 0">
+        <button data-po="${esc(p.id)}" style="flex:1 1 300px;text-align:left;background:none;border:0;padding:0;color:var(--ink);font:inherit">
+          <div><b>${esc(p.cust)}</b> ${f === 'all' ? `<span class="tag ${PO_ST[p.st][1]}">${PO_ST[p.st][0]}</span>` : ''}</div>
+          <div class="mut">${esc(p.no || 'No PO no')} · ${esc(p.by || p.src)} · ${p.lines.length} item${p.lines.length === 1 ? '' : 's'}${poVal(p) ? ' · ' + inr(poVal(p)) : ''}${p.bill ? ' · bill ' + esc(p.bill) : ''}${poAmm(p) ? ' · Ammana' : ''}</div></button>
+        <span style="min-width:110px">${poLeftTag(p, t) || '<span class="mut">' + (p.last ? dd(p.last) : 'No expiry date') + '</span>'}</span>
+        <span style="display:flex;gap:6px">${p.st === 'confirm' ? `<button class="btn b-green" data-appr="${esc(p.id)}" style="min-height:40px">Approve</button>` : ''}<button class="btn b-plain" data-more="${esc(p.id)}" style="min-height:40px" aria-haspopup="menu">More ▾</button></span>
+        ${U.poMenu === p.id ? poMenu(p) : ''}${f === 'billed' ? '<div style="flex-basis:100%">' + asgStrip(p) + '</div>' : ''}</div>`).join('') || '<p class="mut">No POs here.</p>'}</div>`;
+}
+function poDetail() {
+  const D = S.po, p = D.pos.find((x) => x.id === S.ui.poSel), t = D.today;
+  if (!p) { S.ui.poSel = null; return poView(); }
+  const ed = D.canEdit, A = [], dec = S.data.me.role === 'owner', stk = ['owner', 'office'].indexOf(S.data.me.role) >= 0;
+  if (ed) {
+    if (dec && (p.st === 'confirm' || p.st === 'hold')) A.push('<button class="btn b-green" data-act="confirm">Approve PO</button>');
+    if (dec && p.st === 'confirm') A.push('<button class="btn b-plain" data-act="hold">Hold</button>');
+    if (stk && p.st === 'open') A.push('<button class="btn b-green" id="poStockBtn">Check stock &amp; send for billing</button>');
+    if (p.st === 'ready') A.push('<div style="display:flex;gap:6px;flex:1 1 260px"><input id="poBill" placeholder="Bill no, e.g. SSL-9540" aria-label="Bill number" style="flex:1;min-height:48px"><button class="btn b-blue" data-act="billed">Billed</button></div>');
+    if (stk && ['billed', 'delivered'].indexOf(p.st) >= 0) A.push('<div style="display:flex;gap:6px;flex:1 1 260px"><input id="poShort" placeholder="What is short, e.g. Yan Yan 20 units" aria-label="Short items" style="flex:1;min-height:48px"><button class="btn b-plain" data-act="part">Part delivered</button></div>');
+    if (dec && ['open', 'ready', 'billed'].indexOf(p.st) >= 0) A.push('<button class="btn b-plain" data-act="hold">Put on hold</button>');
+    if (dec && (poPending(p) || p.st === 'expired')) A.push(`<div style="display:flex;gap:6px"><input id="poExt" type="date" value="${esc(p.last)}" aria-label="New last date" style="min-height:48px"><button class="btn b-plain" data-act="extend">Move last date</button></div>`);
+    if (dec && (poPending(p) || p.st === 'expired')) A.push('<button class="btn b-red" data-act="cancel">Cancel PO</button>');
+    if (dec && p.st === 'cancelled') A.push('<button class="btn b-plain" data-act="reopen">Reopen</button>');
+    if (dec) A.push('<button class="btn b-plain" id="poEdit">Edit details</button>');
+  }
+  const SK = S.ui.poStock && S.ui.poStock.id === p.id ? S.ui.poStock : null;
+  const who = { confirm: 'Owner: approve, hold or cancel this PO.', hold: 'On hold. The owner approves or cancels it.', open: 'Saravanan or owner: check stock, set the qty to bill, then send for billing.', ready: 'Kavitha / Visanth / Murugan: bill the qty shown, type the bill no and tap Billed.' }[p.st] || '';
+  const stockCard = !SK ? '' : SK.loading ? '<div class="card mut">Reading stock…</div>' : `<div class="card" style="border:2px solid var(--ink)"><h2 style="margin-top:0">Check stock and set the qty to bill</h2><p class="mut" style="margin:0 0 8px">Stock from the SSL Link Database${SK.fresh ? ' (updated ' + esc(SK.fresh) + ')' : ''}. Lines set to 0 are left out of the bill.</p>
+      ${SK.lines.map((l, i) => { const q = SK.q[i], po = l.o != null ? l.o : l.q, over = l.stock != null && q > l.stock; return `<div style="display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:10px;margin-bottom:6px;border-radius:10px;${over ? 'background:#FFF1EF;border:1px solid #F3B4AB' : 'background:#F8F9FB;border:1px solid #E4E8EE'}"><div><b style="font-size:14px">${esc(l.p)}</b><div class="mut" style="font-size:12px">PO qty ${esc(po)} · in stock <b style="color:${l.stock == null ? 'inherit' : l.stock >= po ? 'var(--green)' : 'var(--red)'}">${l.stock == null ? 'not matched' : l.stock}</b>${l.busy && l.busy !== l.p ? ' · Busy: ' + esc(l.busy) : ''}</div>${over ? '<div style="color:var(--red);font-size:12px;font-weight:600">Only ' + l.stock + ' in stock</div>' : ''}</div>
+        <div style="display:flex;align-items:center;gap:4px"><button class="btn b-plain" data-sqm="${i}" aria-label="One less">−</button><input data-sq="${i}" type="number" min="0" value="${q}" aria-label="Qty to bill, ${esc(l.p)}" style="width:70px;min-height:44px;text-align:center;font-weight:600"><button class="btn b-plain" data-sqp="${i}" aria-label="One more">+</button></div></div>`; }).join('')}
+      <div class="row" style="gap:8px;justify-content:flex-start;margin-top:8px"><button class="btn b-plain" id="poFit">Set every line to what is in stock</button><button class="btn b-plain" id="poStockX">Close</button><button class="btn b-green" id="poClear">Send for billing</button></div></div>`;
+  return `<button class="btn b-plain" id="poBack" style="margin-bottom:10px">← All POs</button>
+    <div class="card"><div class="row"><h2 style="margin:0">${esc(p.cust)}</h2><span class="tag ${PO_ST[p.st][1]}">${PO_ST[p.st][0]}</span></div>
+      <p class="mut" style="margin:6px 0">${esc(p.no || 'No PO no')} · from ${esc(p.src)} · PO ${dd(p.poDate)} · ${p.last ? 'expiry ' + dd(p.last) : 'no expiry date on the PO'} ${poLeftTag(p, t)}${p.appt ? ' · delivery appointment ' + dd(p.appt) : ''}${p.bill ? ' · bill ' + esc(p.bill) : ''}</p>
+      ${p.note ? `<p style="margin:6px 0;color:var(--amber);font-weight:600">${esc(p.note)}</p>` : ''}
+      ${who ? `<p style="margin:6px 0;color:#1B4FB0;font-weight:600">${who}</p>` : ''}${p.st === 'part' ? '<p style="margin:6px 0;color:#1E6B3A;font-weight:600">Delivered in part – this PO is closed. Anything not supplied needs a fresh PO from the customer.</p>' : ''}${p.st === 'confirm' ? '<p style="margin:6px 0;color:#1B4FB0">From a staff photo: check the items against the photo, fix with "Edit details", then confirm.</p>' : ''}
+      ${p.photo ? `<p style="margin:6px 0"><a href="${esc(p.photo)}" target="_blank" rel="noopener">Open the order photo</a></p>` : ''}
+      ${p.lines.length && p.lines[0].v != null ? (/items NOT verified/.test(p.note || '') ? '<p class="t-bad" style="margin:4px 0">⚠ Items read from the PO file but NOT verified against the PO total – check the PO file before use.</p>' : '<p class="t-ok" style="margin:4px 0">✓ Items read from the PO file and checked against the PO total.</p>') : ''}${poPhone() ? (p.lines.map((l) => `<div style="border:1px solid #DDE2EA;border-radius:12px;padding:10px 12px;margin-top:8px"><div style="font-weight:600;font-size:14px;line-height:1.35">${esc(l.p)}</div>${l.e ? `<div class="mut" style="font-size:11px">${esc(l.e)}</div>` : ''}<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:6px"><div><div class="mut" style="font-size:11px">Qty</div><b style="font-size:16px">${esc(l.q)}</b></div><div><div class="mut" style="font-size:11px">MRP</div><b>${l.m != null && l.m !== '' ? '₹' + esc(Number(l.m).toFixed(0)) : '–'}</b></div><div><div class="mut" style="font-size:11px">Rate</div>${l.r != null && l.r !== '' ? esc(Number(l.r).toFixed(2)) : '–'}</div><div><div class="mut" style="font-size:11px">Value</div>${l.v != null && l.v !== '' ? esc(Math.round(l.v).toLocaleString('en-IN')) : '–'}</div></div></div>`).join('') || '<p class="mut">No items typed yet – see the photo.</p>') : ''}<div class="scroll" style="${poPhone() ? 'display:none' : ''}"><table><thead><tr><th>Product</th><th class="n">Qty</th>${p.lines.some((l) => l.m != null || l.v != null) ? '<th class="n">MRP</th>' : ''}${p.lines.some((l) => l.v != null) ? '<th class="n">Rate</th><th class="n">Value</th>' : ''}</tr></thead><tbody>${p.lines.map((l) => `<tr><td>${esc(l.p)}${l.e ? '<div class="mut">' + esc(l.e) + '</div>' : ''}</td><td class="n">${esc(l.q)}</td>${p.lines.some((x) => x.m != null || x.v != null) ? `<td class="n">${l.m != null ? esc(Number(l.m).toFixed(2)) : '<span class="mut" title="MRP not printed on this PO">–</span>'}</td>` : ''}${p.lines.some((x) => x.v != null) ? `<td class="n">${l.r != null ? esc(Number(l.r).toFixed(2)) : ''}</td><td class="n">${l.v != null ? esc(Math.round(l.v).toLocaleString('en-IN')) : ''}</td>` : ''}</tr>`).join('') || '<tr><td colspan="2" class="mut">No items typed yet – see the photo.</td></tr>'}</tbody></table></div></div>
+    ${stockCard}<div class="card"><h2>Track</h2>${p.log.map(([w, when]) => `<div style="padding:6px 0;border-bottom:1px solid #EEF1F5"><b style="font-size:14px">${esc(w)}</b><div class="mut">${esc(when)}</div></div>`).join('')}</div>
+    ${A.length ? `<div class="card"><h2>Update</h2><div class="row" style="gap:8px;justify-content:flex-start">${A.join('')}</div></div>` : ''}`;
+}
+function poFormView(office) {
+  const F = S.ui.poForm || (S.ui.poForm = { lines: [{ p: '', q: '' }], src: office ? 'Email' : 'Phone' });
+  const custs = (S.po && S.po.customers) || [];
+  return `<div class="card"><h2>${F.id ? 'Edit PO' : office ? 'Add a PO' : 'New order (photo)'}</h2>
+    ${office ? '' : '<p class="mut">For orders taken on the phone or at the shop. Take a photo of the order note; type the items if you can. The office checks it and puts it on the billing list.</p>'}
+    <label class="f" for="pfC">Customer</label><input id="pfC" list="pfCl" value="${esc(F.cust || '')}" placeholder="Start typing the shop name" style="width:100%"><datalist id="pfCl">${custs.map((c) => `<option value="${esc(c)}">`).join('')}</datalist>
+    <label class="f">${office ? 'Came from' : 'How was it taken?'}</label><div class="opt">${(office ? PO_SRC : ['Phone', 'Visit']).map((s) => `<button type="button" class="${F.src === s ? 'on' : ''}" data-src="${s}">${s === 'Visit' ? 'Shop visit' : s === 'Phone' ? 'Phone call' : s}</button>`).join('')}</div>
+    <label class="f" for="pfN">PO number (leave blank if none)</label><input id="pfN" value="${esc(F.no || '')}" style="width:100%">
+    ${office ? `<div class="row"><div style="flex:1"><label class="f" for="pfD">PO date</label><input id="pfD" type="date" value="${esc(F.poDate || S.po.today)}" style="width:100%"></div>
+      <div style="flex:1"><label class="f" for="pfL">Expiry date (only if printed on the PO)</label><input id="pfL" type="date" value="${esc(F.last || '')}" style="width:100%"></div></div>
+      <p class="mut" style="margin:4px 0 0">Leave blank if the PO has no expiry date. The app never guesses one.</p>` : ''}
+    <label class="f">Items</label>
+    ${F.lines.map((l, i) => `<div style="display:flex;gap:6px;margin-bottom:6px"><input data-lp="${i}" value="${esc(l.p)}" placeholder="Product" aria-label="Product ${i + 1}" style="flex:1"><input data-lq="${i}" type="number" min="0" value="${esc(l.q)}" placeholder="Qty" aria-label="Quantity ${i + 1}" style="width:80px"></div>`).join('')}
+    <button type="button" class="btn b-plain" id="pfAdd">+ Another item</button>
+    ${office ? `<label class="f" for="pfB">Bill no, if already billed</label><input id="pfB" value="${esc(F.bill || '')}" style="width:100%">` : ''}
+    <label class="f" for="pfP">Photo of the order${office ? ' or PO (optional)' : ''}</label><input id="pfP" type="file" accept="image/\*" capture="environment">
+    <label class="f" for="pfT">Note</label><input id="pfT" value="${esc(F.note || '')}" placeholder="e.g. deliver before Saturday" style="width:100%">
+    <div class="row" style="margin-top:14px">${office ? '<button class="btn b-plain" id="pfCancel">Cancel</button>' : ''}<button class="btn b-blue" id="pfSave" style="flex:1">${office ? 'Save PO' : 'Send to office'}</button></div></div>`;
+}
+function poReadForm() {
+  const F = S.ui.poForm;
+  F.cust = $('#pfC').value.trim(); F.no = $('#pfN').value.trim(); F.note = $('#pfT').value.trim();
+  if ($('#pfD')) { F.poDate = $('#pfD').value; F.last = $('#pfL').value; F.bill = $('#pfB').value.trim(); }
+  F.lines = F.lines.map((l, i) => Object.assign({}, l, { p: $(`[data-lp="${i}"]`).value, q: $(`[data-lq="${i}"]`).value }));
+  return F;
+}
+function poBindForm(office) {
+  document.querySelectorAll('[data-src]').forEach((b) => (b.onclick = () => { poReadForm(); S.ui.poForm.src = b.dataset.src; render(); }));
+  $('#pfAdd').onclick = () => { poReadForm().lines.push({ p: '', q: '' }); render(); };
+  if ($('#pfCancel')) $('#pfCancel').onclick = () => { S.ui.poForm = null; render(); };
+  $('#pfSave').onclick = async () => {
+    const F = poReadForm(), f = $('#pfP').files[0];
+    if (!F.cust) return toast('Pick the customer', true);
+    if (!f && !F.lines.some((l) => l.p && +l.q > 0) && !F.id) return toast('Take a photo of the order or type the items', true);
+    $('#pfSave').disabled = true; toast('Saving…');
+    try { const photo = f ? await shrink(f) : ''; S.po = await call('savePO', S.token, { ...F, photo }); S.ui.poForm = null; toast(office ? 'PO saved' : 'Sent to office'); render(); }
+    catch (e) { fail(e); $('#pfSave').disabled = false; }
+  };
+}
+bind.pos = () => {
+  if (!S.po) { poLoad(); return; }
+  const U = S.ui;
+  if (U.poForm) return poBindForm(true);
+  if (U.asg) return bindAssign();
+  document.querySelectorAll('[data-asg]').forEach((b) => (b.onclick = (e) => { e.stopPropagation(); openAssign(b.dataset.asg); }));
+  if (U.poSel) {
+    $('#poBack').onclick = () => { U.poSel = null; if (S.data.me.role === 'accounts') S.tab = 'ready'; render(); };
+    if ($('#poEdit')) $('#poEdit').onclick = () => { const p = S.po.pos.find((x) => x.id === U.poSel); U.poForm = { id: p.id, cust: p.cust, no: p.no, src: p.src, poDate: p.poDate, last: p.last, bill: p.bill, note: p.note, lines: p.lines.length ? p.lines.map((l) => ({ ...l })) : [{ p: '', q: '' }] }; render(); };
+    if ($('#poStockBtn')) $('#poStockBtn').onclick = async () => { U.poStock = { id: U.poSel, loading: true }; render(); try { const d = await call('readyBill', S.token, U.poSel); const p = d.pos[0]; if (!p) throw new Error('PO not found'); const src = S.po.pos.find((x) => x.id === U.poSel); const lines = (src.lines || []).map((l) => { const m = p.lines.find((x) => x.p === String(l.p).trim()) || {}; return { p: l.p, q: +l.q || 0, o: l.o, stock: m.stock == null ? null : m.stock, busy: m.busy || '' }; }); U.poStock = { id: U.poSel, fresh: d.fresh, lines, q: lines.map((l) => l.q) }; render(); } catch (e) { U.poStock = null; fail(e); render(); } };
+    if (U.poStock && U.poStock.lines) { const K = U.poStock;
+      document.querySelectorAll('[data-sq]').forEach((i) => (i.onchange = () => { K.q[+i.dataset.sq] = Math.max(0, +i.value || 0); render(); }));
+      document.querySelectorAll('[data-sqm]').forEach((b) => (b.onclick = () => { const i = +b.dataset.sqm; K.q[i] = Math.max(0, K.q[i] - 1); render(); }));
+      document.querySelectorAll('[data-sqp]').forEach((b) => (b.onclick = () => { const i = +b.dataset.sqp; K.q[i] = K.q[i] + 1; render(); }));
+      $('#poFit').onclick = () => { K.lines.forEach((l, i) => { if (l.stock != null) K.q[i] = Math.min(l.o != null ? l.o : l.q, Math.max(0, l.stock)); }); render(); };
+      $('#poStockX').onclick = () => { U.poStock = null; render(); };
+      $('#poClear').onclick = async (e) => { e.target.disabled = true; try { S.po = await call('poAction', S.token, U.poSel, 'clear', JSON.stringify(K.q)); U.poStock = null; toast('Sent for billing'); render(); } catch (er) { fail(er); e.target.disabled = false; } };
+    }
+    document.querySelectorAll('[data-act]').forEach((b) => (b.onclick = async () => {
+      const a = b.dataset.act, val = a === 'billed' ? $('#poBill').value : a === 'part' ? $('#poShort').value : a === 'extend' ? $('#poExt').value : '';
+      if (a === 'billed' && !val.trim()) return toast('Type the bill number', true);
+      b.disabled = true;
+      try { S.po = await call('poAction', S.token, U.poSel, a, val); toast('Updated'); render(); } catch (e) { fail(e); b.disabled = false; }
+    }));
+    return;
+  }
+  document.querySelectorAll('[data-pof]').forEach((b) => (b.onclick = () => { U.poF = b.dataset.pof; U.poMenu = null; render(); }));
+  document.querySelectorAll('[data-po]').forEach((b) => (b.onclick = () => { U.poSel = b.dataset.po; U.poMenu = null; render(); window.scrollTo(0, 0); }));
+  if ($('#poQ')) $('#poQ').onchange = (e) => { U.poQ = e.target.value; render(); };
+  if ($('#poSort')) $('#poSort').onchange = (e) => { U.poSort = e.target.value; render(); };
+  document.querySelectorAll('[data-chip]').forEach((b) => (b.onclick = () => { U.poChip = b.dataset.chip; render(); }));
+  document.querySelectorAll('[data-more]').forEach((b) => (b.onclick = () => { U.poMenu = U.poMenu === b.dataset.more ? null : b.dataset.more; render(); }));
+  document.querySelectorAll('[data-appr]').forEach((b) => (b.onclick = async () => { b.disabled = true; try { S.po = await call('poAction', S.token, b.dataset.appr, 'confirm', ''); toast('Approved – sent to stock check'); render(); } catch (e) { fail(e); b.disabled = false; } }));
+  document.querySelectorAll('[data-mact]').forEach((b) => (b.onclick = async () => {
+    const a = b.dataset.mact, id = b.dataset.id, p = S.po.pos.find((x) => x.id === id); U.poMenu = null;
+    if (a === 'open' || a === 'extend') { U.poSel = id; render(); window.scrollTo(0, 0); return; }
+    if (a === 'edit') { U.poForm = { id: p.id, cust: p.cust, no: p.no, src: p.src, poDate: p.poDate, last: p.last, bill: p.bill, note: p.note, lines: p.lines.length ? p.lines.map((l) => ({ ...l })) : [{ p: '', q: '' }] }; render(); return; }
+    const ask = { cancel: 'Cancel this PO from ' + p.cust + '?', notpo: 'Remove this from the PO list (not a PO)?' }[a];
+    if (ask && !window.confirm(ask)) { render(); return; }
+    b.disabled = true;
+    try { S.po = await call('poAction', S.token, id, a, ''); toast('Updated'); render(); } catch (e) { fail(e); render(); }
+  }));
+  if ($('#poNew')) $('#poNew').onclick = () => { U.poForm = { lines: [{ p: '', q: '' }], src: 'Email' }; render(); };
+};
+function newpoView() {
+  if (!S.po) return '<div class="card mut">Loading…</div>';
+  const mine = S.po.pos.slice(0, 15), t = S.po.today;
+  return poFormView(false) + `<div class="card"><h2>Orders I sent</h2>${mine.map((p) => `<div style="padding:8px 0;border-bottom:1px solid #EEF1F5"><div class="row"><b>${esc(p.cust)}</b><span class="tag ${PO_ST[p.st][1]}">${PO_ST[p.st][0]}</span></div><div class="mut">${esc(p.received)} · ${p.lines.length} item${p.lines.length === 1 ? '' : 's'} · last date ${dd(p.last)}</div></div>`).join('') || '<p class="mut">None yet.</p>'}</div>`;
+}
+bind.newpo = () => { if (!S.po) { poLoad(); return; } poBindForm(false); };
+
+/* ---------------- 15 Dec 2026: phone storage queue (works without network, like the Staff app) ---------------- */
+const RQ = (() => {
+  let dbp = null;
+  const db = () => dbp || (dbp = new Promise((res, rej) => { const r = indexedDB.open('ssl-route', 1); r.onupgradeneeded = () => { r.result.createObjectStore('queue', { keyPath: 'id' }); }; r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }));
+  const tx = (mode, fn) => db().then((d) => new Promise((res, rej) => { const t = d.transaction('queue', mode); let out; const r = fn(t.objectStore('queue')); if (r) r.onsuccess = () => { out = r.result; }; t.oncomplete = () => res(out); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error || new Error('Phone storage is full')); }));
+  return { all: () => tx('readonly', (s) => s.getAll()).then((a) => (a || []).sort((x, y) => x.seq - y.seq)), put: (it) => tx('readwrite', (s) => s.put(it)), del: (id) => tx('readwrite', (s) => s.delete(id)) };
+})();
+S.q = [];
+async function qRefresh() { try { S.q = await RQ.all(); } catch (e) { S.q = []; } }
+let qBusy = false;
+async function qSync() {
+  if (qBusy) return; qBusy = true; let did = 0;
+  try {
+    await qRefresh();
+    for (const it of S.q) {
+      if (it.err) continue;
+      if (it.kind === 'photo' && S.q.some((x) => x.kind === 'done' && x.id === it.entryId)) continue;
+      try {
+        if (it.kind === 'done') { const r = await call('delDone', it.token, it.args); if (r && r.photoBy) { for (const p of S.q.filter((x) => x.kind === 'photo' && x.entryId === it.id && x.target === 'bill')) await RQ.del(p.id); } }
+        else if (it.kind === 'photo') await call('delPhoto', it.token, it.entryId, it.pages, it.target);
+        else if (it.kind === 'not') await call('delNot', it.token, it.args);
+        await RQ.del(it.id); did++; await qRefresh();
+      } catch (e) {
+        const m = (e && e.message) || String(e);
+        if (/^RETRY|No network|net$|Failed to fetch|NetworkError|abort|timed out/i.test(m) || !e.server && !IN_GAS) break;
+        if (/log in again/i.test(m)) break;
+        it.err = m; await RQ.put(it);
+      }
+    }
+  } finally { qBusy = false; await qRefresh(); }
+  if (did && S.data && S.data.me.role === 'delivery' && !S.ui.dv) { if (!S.q.length) load(); else render(); }
+  else if (S.tab === 'mine' && !S.ui.dv) render();
+}
+window.addEventListener('online', () => setTimeout(qSync, 1500));
+setInterval(() => { if (navigator.onLine !== false) qSync(); }, 60000);
+setInterval(() => { if (S.data && S.data.me.role === 'delivery' && !S.ui.dv && document.visibilityState === 'visible' && navigator.onLine !== false) load(); }, 180000);
+
+/* ---------------- Saravanan / owner: assign each bill ---------------- */
+const MODES = ['Van', 'Bike', 'Van + Bike', 'Transporter'];
+const poBills = (p) => String(p.bill || '').split(/[,\s]+/).filter(String);
+function asgStrip(p) {
+  const A = (S.po && S.po.assign) || {}, b = poBills(p), a = b.map((x) => A[x]).find(Boolean);
+  let txt = '<span class="mut">Not assigned yet</span>', tag = '';
+  if (a) {
+    txt = `<b style="font-size:13px">${esc(a.mode)}${a.mode === 'Transporter' ? ' · ' + esc(a.transporter) : ' · ' + esc(a.people.join(' + '))}</b> <span class="mut">by ${esc(a.by)}, ${esc(a.atTxt)}</span>`;
+    if (a.done.length) tag = `<span class="tag t-ok">Delivered by ${esc(a.done.map((d) => d.staff).join(' + '))}</span> ${a.photoBy ? `<span class="tag t-ok">📷 Uploaded by ${esc(a.photoBy)}</span>` : '<span class="tag t-warn">📷 photo not uploaded yet</span>'}${a.ret ? ` <span class="tag t-warn">Return: ${esc(a.ret)}${a.retVal ? ' ' + inr(a.retVal) : ''}</span>` : ''}`;
+    else if (/^Not delivered/.test(a.status)) tag = `<span class="tag t-bad">${esc(a.status)} · ${esc(a.statusBy)}, ${esc(a.statusAt)}</span>`;
+    else tag = '<span class="tag t-blue">On the way</span>';
+  }
+  return `<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:#F6F8FB;border:1px solid #E1E6ED;border-top:0;border-radius:0 0 8px 8px;padding:8px 12px;margin-top:-4px">
+    <div style="flex:1 1 200px">${txt}${tag ? '<div style="margin-top:4px">' + tag + '</div>' : ''}</div>
+    ${b.length ? `<button class="btn ${a ? 'b-plain' : 'b-green'}" data-asg="${esc(p.id)}" style="min-height:40px">${a ? 'Change' : 'Assign'}</button>` : '<span class="mut">Bill no needed first</span>'}</div>`;
+}
+function assignView() {
+  const U = S.ui, F = U.asg, p = S.po.pos.find((x) => x.id === F.id);
+  if (!p) { U.asg = null; return poView(); }
+  const crew = S.po.crew || [], two = F.people.length;
+  const btn = (on, attr, l) => `<button ${attr} aria-pressed="${on}" style="min-height:48px;border-radius:10px;font-weight:600;font-size:15px;padding:0 8px;${on ? 'background:var(--navy);color:#fff;border:2px solid var(--navy)' : 'background:#fff;color:var(--ink);border:1px solid #C3CBD6'}">${on && attr.indexOf('data-who') === 0 ? '✓ ' : ''}${esc(l)}</button>`;
+  return `<button class="btn b-plain" id="asgBack" style="margin-bottom:10px">← To deliver</button>
+    <div class="card" style="max-width:560px"><h2 style="margin-bottom:4px">Assign · ${esc(p.cust)}</h2><p class="mut" style="margin:0 0 10px">Bill ${esc(poBills(p).join(', '))}${poVal(p) ? ' · ' + inr(poVal(p)) : ''}${p.appt ? ' · deliver ' + dd(p.appt) : ''}</p>
+    <label class="f" style="font-size:14px;color:var(--ink)">How will it go?</label>
+    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">${MODES.map((m) => btn(F.mode === m, `data-mode="${m}"`, m)).join('')}</div>
+    ${F.mode === 'Transporter' ? `<label class="f" for="asgTr" style="font-size:14px;color:var(--ink)">Transporter</label><select id="asgTr" style="width:100%;min-height:48px"><option value="">Pick…</option>${(S.po.transporters || []).map((t) => `<option ${F.tr === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>`
+      : F.mode ? `<label class="f" style="font-size:14px;color:var(--ink);margin-bottom:0">Who goes?</label><p class="mut" style="margin:0 0 8px">Pick 1 or 2 people. Tap a name again to remove.</p>
+      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">${crew.map((n) => btn(F.people.indexOf(n) >= 0, `data-who="${esc(n)}"`, n)).join('') || '<p class="mut">No delivery staff in the Staff tab.</p>'}</div>
+      <p style="margin:8px 0 0;font-weight:600;color:${two ? 'var(--green)' : 'var(--mut)'}">${two ? two + ' selected: ' + esc(F.people.join(' + ')) : 'Nobody picked yet'}</p>` : ''}
+    <label class="f" for="asgNote" style="font-size:14px;color:var(--ink)">Note for the delivery person (optional)</label><input id="asgNote" type="text" value="${esc(F.note || '')}" placeholder="e.g. Appointment 4 pm, gate 2" style="width:100%;min-height:48px">
+    <p class="mut" style="margin:10px 0">You can change this later from To deliver.${F.people.length && F.mode !== 'Transporter' ? ' ' + esc(F.people.join(' and ')) + (two > 1 ? ' both see' : ' sees') + ' this bill on the phone.' : ''}</p>
+    <button class="btn b-green full" id="asgSave" style="min-height:52px;font-size:16px">Assign</button></div>`;
+}
+function bindAssign() {
+  const U = S.ui, F = U.asg, keep = () => { if ($('#asgNote')) F.note = $('#asgNote').value; if ($('#asgTr')) F.tr = $('#asgTr').value; };
+  $('#asgBack').onclick = () => { U.asg = null; render(); };
+  document.querySelectorAll('[data-mode]').forEach((b) => (b.onclick = () => { keep(); F.mode = b.dataset.mode; render(); }));
+  document.querySelectorAll('[data-who]').forEach((b) => (b.onclick = () => {
+    keep(); const n = b.dataset.who, i = F.people.indexOf(n);
+    if (i >= 0) F.people.splice(i, 1); else if (F.people.length >= 2) return toast('Only 2 people. Tap a name again to remove it first.', true); else F.people.push(n);
+    render();
+  }));
+  $('#asgSave').onclick = async () => {
+    keep(); const p = S.po.pos.find((x) => x.id === F.id);
+    if (!F.mode) return toast('Pick how it will go', true);
+    if (F.mode === 'Transporter' ? !F.tr : !F.people.length) return toast(F.mode === 'Transporter' ? 'Pick the transporter' : 'Pick who goes', true);
+    $('#asgSave').disabled = true;
+    try { S.po.assign = await call('saveAssign', S.token, { bills: poBills(p), po: p.id, party: p.cust, mode: F.mode, people: F.mode === 'Transporter' ? [] : F.people, transporter: F.tr || '', note: F.note || '', value: poVal(p) });
+      U.asg = null; toast(F.mode === 'Transporter' ? 'Saved – going by ' + F.tr : 'Assigned to ' + F.people.join(' and ')); render(); } catch (e) { fail(e); $('#asgSave').disabled = false; }
+  };
+}
+function openAssign(id) {
+  const p = S.po.pos.find((x) => x.id === id), A = S.po.assign || {}, a = poBills(p).map((x) => A[x]).find(Boolean);
+  S.ui.asg = { id, mode: a ? a.mode : '', people: a ? a.people.slice() : [], tr: a ? a.transporter : '', note: a ? a.note : '' }; S.ui.poMenu = null; render(); window.scrollTo(0, 0);
+}
+
+/* ---------------- delivery person: My bills ---------------- */
+const NOT_REASONS = ['Shop closed', 'No one to receive', 'Shop refused the goods', 'No time today', 'Other'];
+const qFor = (bill) => (S.q || []).filter((x) => (x.bill || (x.args && x.args.bill)) === bill);
+function seenKey() { return 'route_seen|' + S.data.me.name; }
+function mineView() {
+  const U = S.ui, L = (S.data.mine || []).map((b) => { const q = qFor(b.bill), qd = q.find((x) => x.kind === 'done' || x.kind === 'not'); return Object.assign({}, b, qd ? { local: qd.kind, mineDone: qd.kind === 'done' || b.mineDone } : {}, { qn: q.length, qerr: (q.find((x) => x.err) || {}).err || '' }); });
+  if (U.dv) { const b = L.find((x) => x.bill === U.dv.bill); if (b) return dvView(b); U.dv = null; }
+  const open = L.filter((b) => !b.mineDone && b.local !== 'not' && !/^Not delivered/.test(b.status)), done = L.filter((b) => !open.includes(b));
+  let seen = 0; try { seen = +localStorage.getItem(seenKey()) || 0; } catch (e) {}
+  const fresh = open.filter((b) => b.at > seen);
+  if (fresh.length) { try { localStorage.setItem(seenKey(), String(Math.max(...L.map((b) => b.at)))); } catch (e) {} if (seen && navigator.vibrate) try { navigator.vibrate([200, 100, 200]); } catch (e) {} }
+  const prev = S.data.me.previewBy;
+  const card = (b) => {
+    const nav = MAPS + 'search/?api=1&query=' + encodeURIComponent(b.party + ' Chennai');
+    return `<div class="card" style="border:${fresh.includes(b) ? '2px solid var(--blue)' : '1px solid var(--line)'};border-radius:12px;padding:14px">
+      <div class="row"><b style="font-size:17px">${esc(b.party)}</b><span class="tag t-blue">${esc(b.mode)}</span></div>
+      <div class="mut" style="font-size:14px">${esc(b.bill)}${b.value ? ' · ' + inr(b.value) : ''}${b.partner ? ' · with ' + esc(b.partner) : ''}</div>
+      ${b.note ? `<div style="background:#FFF6DE;border-radius:8px;padding:8px 10px;font-size:13px;color:#6B4A00;margin-top:8px">Note from ${esc(b.by)}: ${esc(b.note)}</div>` : ''}
+      ${b.partnerDone ? `<div style="background:#EAF6EE;border-radius:8px;padding:8px 10px;font-size:13px;color:#1E5A30;margin-top:8px">${esc(b.partnerDone)} has entered this bill${b.photoBy ? ' · 📷 Uploaded by ' + esc(b.photoBy) : ''}. You don't need to upload again.</div>` : ''}
+      <a href="${nav}" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;font-weight:600;border:1px solid #9DBEE6;border-radius:10px;padding:10px;margin-top:10px">Navigate to this shop</a>
+      ${prev ? '<p class="mut">Preview – only the delivery person can save.</p>' : `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">
+        <button class="btn b-green" data-dvok="${esc(b.bill)}" style="min-height:54px;font-size:17px;border-radius:10px">Delivered</button>
+        <button class="btn b-red" data-dvno="${esc(b.bill)}" style="min-height:54px;font-size:17px;border-radius:10px;border-width:2px">Not delivered</button></div>`}</div>`;
+  };
+  const doneRow = (b) => {
+    let st;
+    if (b.local === 'not' || /^Not delivered/.test(b.status)) st = `<span class="tag t-bad">${b.local === 'not' ? 'Not delivered' : esc(b.status)}</span>`;
+    else st = `<span class="tag t-ok">✓ Delivered</span> ${b.photoBy && !b.qn ? `<span class="tag t-ok">📷 ${b.photoBy === S.data.me.name ? 'Uploaded' : 'Uploaded by ' + esc(b.photoBy)}</span>` : ''}${b.ret ? ` <span class="tag t-warn">Return: ${esc(b.ret)}</span>` : ''}`;
+    return `<div class="card" style="border-radius:12px;padding:12px 14px;background:#F8FAFC"><div class="row"><b style="color:var(--mut)">${esc(b.party)}</b>${st}</div>
+      <div class="mut">${esc(b.bill)}${b.mineAt ? ' · ' + esc(b.mineAt) : ''}</div>
+      ${b.qn ? `<div style="font-size:13px;font-weight:600;color:${b.qerr ? 'var(--red)' : 'var(--amber)'};margin-top:4px">${b.qerr ? '⚠ Could not upload: ' + esc(b.qerr) + ` <button class="link" data-qdrop="${esc(b.bill)}">Remove from phone</button>` : '📱 Saved on this phone – ' + (navigator.onLine === false ? 'uploads when there is network' : 'uploading…')}</div>` : ''}</div>`;
+  };
+  const n = L.length, d = L.filter((b) => b.mineDone).length;
+  return `<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0">
+      <div class="card" style="margin:0;padding:10px"><div style="font-size:22px;font-weight:700">${open.length}</div><div class="mut">to deliver</div></div>
+      <div class="card" style="margin:0;padding:10px"><div style="font-size:22px;font-weight:700">${d}</div><div class="mut">delivered today</div></div>
+      <div class="card" style="margin:0;padding:10px"><div style="font-size:22px;font-weight:700">${inr(open.reduce((a, b) => a + (b.value || 0), 0))}</div><div class="mut">goods value</div></div></div>
+    ${fresh.length && seen ? `<div style="background:#EAF2FB;border:1px solid #9DBEE6;border-radius:12px;padding:10px 12px;color:#174A94;margin-bottom:12px"><b>New bill${fresh.length > 1 ? 's' : ''} from ${esc(fresh[0].by)}</b> · ${fresh.map((b) => esc(b.party)).join(', ')}</div>` : ''}
+    ${open.map(card).join('') || `<div class="card"><b>No bills for you right now.</b><p class="mut">When Saravanan assigns a bill to you, it shows here. Tap Refresh to check.</p></div>`}
+    ${done.length ? '<h2 style="margin-top:18px">Done</h2>' + done.map(doneRow).join('') : ''}${n ? '' : ''}`;
+}
+bind.mine = () => {
+  const U = S.ui;
+  if (U.dv) return bindDv();
+  document.querySelectorAll('[data-dvok]').forEach((x) => (x.onclick = () => { const b = S.data.mine.find((y) => y.bill === x.dataset.dvok); U.dv = { bill: b.bill, step: b.partnerDone && b.photoBy ? 'partner' : 'p1', p1: [], p2: [], ret: '' }; render(); window.scrollTo(0, 0); }));
+  document.querySelectorAll('[data-dvno]').forEach((x) => (x.onclick = () => { U.dv = { bill: x.dataset.dvno, step: 'not' }; render(); window.scrollTo(0, 0); }));
+  document.querySelectorAll('[data-qdrop]').forEach((x) => (x.onclick = async () => { if (!confirm('Remove this entry from the phone? It was not saved in the office sheet.')) return; for (const it of qFor(x.dataset.qdrop)) await RQ.del(it.id); await qRefresh(); render(); }));
+  if (!S.qLoaded) { S.qLoaded = 1; qRefresh().then(() => { render(); qSync(); }); }
+};
+
+/* ---- the Delivered / Not delivered steps ---- */
+const PHOTO_TXT = { p1: ['Photo 1 · Delivered bill copy', 'Scan the signed bill copy. More than one page: scan each page, then Done.'], p2: ['Photo 2 · Return', "Take the returned goods with the shop's return note in the same photo. Add a page for each box or note."] };
+function dvView(b) {
+  const D = S.ui.dv, head = (t, sub, amber) => `<div style="background:${amber ? '#5A3A00' : 'var(--navy)'};color:#fff;border-radius:12px;padding:12px 14px;margin:12px 0"><div style="display:flex;gap:10px;align-items:center"><button id="dvBack" aria-label="Back" style="background:none;border:0;color:#fff;font-size:24px;line-height:1;padding:4px 8px">‹</button><div><div style="font-size:17px;font-weight:700">${t}</div><div style="font-size:13px;color:#DCE3EE">${sub}</div></div></div></div>`;
+  const sub = esc(b.bill + ' · ' + b.party + (b.value ? ' · ' + inr(b.value) : ''));
+  if (D.scan) return head(PHOTO_TXT[D.step][0], sub, D.step === 'p2') + scanEditor();
+  if (D.step === 'p1' || D.step === 'p2') {
+    const pages = D[D.step], need = D.step === 'p2';
+    return head(PHOTO_TXT[D.step][0], sub, need) + `<div class="card" style="border-radius:12px">
+      ${D.step === 'p2' ? `<div style="background:#FFF6E8;border:1px solid #E8C48A;border-radius:10px;padding:10px 12px;font-size:13px;color:#6B4A00;margin-bottom:10px">${esc(PHOTO_TXT.p2[1])} This photo is needed – it is saved as its own file (Bill Photos/Returns).</div>` : `<p class="mut" style="margin:0 0 10px">${esc(PHOTO_TXT.p1[1])} Saved as its own file (Bill Photos).</p>`}
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">${pages.map((p, i) => `<div style="position:relative"><img src="data:image/jpeg;base64,${p}" alt="Page ${i + 1}" style="height:110px;border-radius:6px;border:1px solid var(--line)"><button data-pgdel="${i}" aria-label="Remove page ${i + 1}" style="position:absolute;top:2px;right:2px;background:#fff;border:1px solid #C3CBD6;border-radius:50%;width:28px;height:28px">✕</button></div>`).join('')}</div>
+      <input type="file" accept="image/*" capture="environment" id="camIn" style="display:none"><input type="file" accept="image/*" multiple id="galIn" style="display:none">
+      <button class="btn b-blue full" id="camBtn" style="min-height:54px;font-size:16px;border-radius:10px">📷 ${pages.length ? 'Scan another page' : 'Scan page'}</button>
+      <button class="btn b-plain full" id="galBtn" style="margin-top:8px;border-radius:10px">🖼️ Photo from gallery</button>
+      <p class="mut" id="dvMsg" style="min-height:18px"></p>
+      <button class="btn ${pages.length ? (need ? 'b-orange' : 'b-green') : 'b-dis'} full" id="dvNext" ${pages.length ? '' : 'disabled'} style="min-height:54px;font-size:16px;border-radius:10px">${D.step === 'p1' ? (b.partnerDone ? 'Done – save' : 'Done – next: any return?') : 'Done – save return photo'}</button></div>`;
+  }
+  if (D.step === 'ret') {
+    const o = (k, l, s) => `<button data-ret="${k}" aria-pressed="${D.ret === k}" style="display:block;width:100%;text-align:left;border-radius:10px;padding:12px;margin-bottom:8px;${D.ret === k ? 'background:var(--navy);color:#fff;border:2px solid var(--navy)' : 'background:#fff;color:var(--ink);border:1px solid #C3CBD6'}"><b style="font-size:16px">${l}</b><div style="font-size:13px;opacity:.8">${s}</div></button>`;
+    const net = D.ret === 'same' && b.value && +D.retVal ? b.value - +D.retVal : null;
+    return head('Any return?', sub) + `<div class="card" style="border-radius:12px">
+      <div style="background:#EAF6EE;border:1px solid #A9D5B7;border-radius:10px;padding:10px 12px;font-weight:600;color:#1E5A30;margin-bottom:12px">✓ Photo 1 – bill copy ready (${D.p1.length} page${D.p1.length > 1 ? 's' : ''})</div>
+      ${o('none', 'No', 'Nothing came back')}${o('same', 'Yes, same bill', "Part of today's goods came back")}${o('old', 'Yes, old bill', 'Shop gave back old goods')}
+      ${D.ret === 'same' ? `<label class="f" for="rv" style="font-size:14px;color:var(--ink)">Return value (₹)</label><input id="rv" type="number" inputmode="decimal" value="${esc(D.retVal || '')}" style="width:100%;min-height:50px;font-size:18px">
+        ${net != null ? `<p style="margin:6px 0 0;font-weight:600;color:${net < 0 ? 'var(--red)' : 'var(--amber)'}">${net < 0 ? 'More than the bill (' + inr(b.value) + ')' : 'Net value after return: ' + inr(net)}</p>` : ''}` : ''}
+      ${D.ret === 'old' ? `<label class="f" for="ob" style="font-size:14px;color:var(--ink)">Old bill no (if you know it)</label><input id="ob" type="text" value="${esc(D.oldBill || '')}" style="width:100%;min-height:48px">
+        <label class="f" for="ov" style="font-size:14px;color:var(--ink)">Return value ₹ (if you know it)</label><input id="ov" type="number" inputmode="decimal" value="${esc(D.oldVal || '')}" style="width:100%;min-height:48px">` : ''}
+      ${D.ret && D.ret !== 'none' ? '<p style="margin:10px 0 0;font-size:13px;font-weight:600;color:var(--amber)">Next: Photo 2 of the returned goods. It is needed to finish this bill.</p>' : ''}
+      <button class="btn ${D.ret ? 'b-green' : 'b-dis'} full" id="retNext" ${D.ret ? '' : 'disabled'} style="min-height:54px;font-size:16px;border-radius:10px;margin-top:12px">${D.ret === 'none' ? 'Finish – save' : D.ret ? 'Next – return photo' : 'Pick one'}</button></div>`;
+  }
+  if (D.step === 'partner') return head('Delivered', sub) + `<div class="card" style="border-radius:12px"><p style="font-size:15px">${esc(b.partnerDone)} already entered this bill and 📷 uploaded the bill copy${b.ret ? ' and the return' : ''}. You don't need to take photos.</p>
+      <p class="mut">Your delivery is added with "Uploaded by ${esc(b.photoBy)}", same as the Staff app.</p><button class="btn b-green full" id="partOk" style="min-height:54px;font-size:16px;border-radius:10px">Confirm – I delivered with ${esc(b.partnerDone)}</button></div>`;
+  return head('Not delivered', sub) + `<div class="card" style="border-radius:12px"><label class="f" style="font-size:14px;color:var(--ink)">What happened?</label>
+      ${NOT_REASONS.map((r) => `<button data-why="${esc(r)}" style="display:block;width:100%;text-align:left;min-height:48px;border-radius:10px;padding:0 12px;margin-bottom:8px;font-weight:600;${D.reason === r ? 'background:var(--red);color:#fff;border:2px solid var(--red)' : 'background:#fff;color:var(--ink);border:1px solid #C3CBD6'}">${esc(r)}</button>`).join('')}
+      <label class="f" for="whyNote" style="font-size:14px;color:var(--ink)">Note for Saravanan${D.reason === 'Other' ? '' : ' (optional)'}</label><textarea id="whyNote" rows="2">${esc(D.note || '')}</textarea>
+      <p class="mut">The bill goes back to Saravanan's To deliver list. No photo needed.</p>
+      <button class="btn ${D.reason ? 'b-orange' : 'b-dis'} full" id="notSave" ${D.reason ? '' : 'disabled'} style="min-height:54px;font-size:16px;border-radius:10px">Save – not delivered</button></div>`;
+}
+function bindDv() {
+  const U = S.ui, D = U.dv, b = S.data.mine.find((x) => x.bill === D.bill);
+  $('#dvBack').onclick = () => {
+    if (D.scan) { D.scan = null; return render(); }
+    const back = { p2: 'ret', ret: 'p1' }[D.step];
+    if (back) { D.step = back; return render(); }
+    if ((D.p1 && D.p1.length) && !confirm('Go back? The photos taken for this bill will be lost.')) return;
+    U.dv = null; render();
+  };
+  if (D.scan) return bindScan();
+  if (D.step === 'p1' || D.step === 'p2') {
+    const msg = (t) => { if ($('#dvMsg')) $('#dvMsg').textContent = t; };
+    $('#camBtn').onclick = () => $('#camIn').click(); $('#galBtn').onclick = () => $('#galIn').click();
+    $('#camIn').onchange = (e) => { const f = e.target.files[0]; if (!f) return; msg('Finding the bill edges…'); loadImageFile(f, 1800).then((c) => { D.scan = { src: c, pts: detectCorners(c), rot: 0, drag: -1 }; render(); }).catch((x) => msg('⚠ ' + x.message)); };
+    $('#galIn').onchange = async (e) => { const fs = [].slice.call(e.target.files || []); if (!fs.length) return; msg('Adding ' + fs.length + ' photo(s)…');
+      try { for (const f of fs) { const c = await loadImageFile(f, 1600); D[D.step].push(c.toDataURL('image/jpeg', 0.78).split(',')[1]); } render(); } catch (x) { msg('⚠ ' + x.message); } };
+    document.querySelectorAll('[data-pgdel]').forEach((x) => (x.onclick = () => { D[D.step].splice(+x.dataset.pgdel, 1); render(); }));
+    $('#dvNext').onclick = () => {
+      if (!D[D.step].length) return;
+      if (D.step === 'p1') { if (b.partnerDone) return dvSave(b); D.step = 'ret'; return render(); }
+      dvSave(b);
+    };
+    return;
+  }
+  if (D.step === 'ret') {
+    const keep = () => { if ($('#rv')) D.retVal = $('#rv').value; if ($('#ob')) D.oldBill = $('#ob').value; if ($('#ov')) D.oldVal = $('#ov').value; };
+    document.querySelectorAll('[data-ret]').forEach((x) => (x.onclick = () => { keep(); D.ret = x.dataset.ret; render(); }));
+    if ($('#rv')) $('#rv').onchange = () => { keep(); render(); };
+    $('#retNext').onclick = () => {
+      keep(); if (!D.ret) return;
+      if (D.ret === 'none') return dvSave(b);
+      if (D.ret === 'same') { const v = +D.retVal; if (!(v > 0)) return toast('Type the return value', true); if (b.value && v > b.value) return toast('Return value is more than the bill (' + inr(b.value) + ')', true); }
+      D.step = 'p2'; render(); window.scrollTo(0, 0);
+    };
+    return;
+  }
+  if (D.step === 'partner') { $('#partOk').onclick = () => dvSave(b); return; }
+  document.querySelectorAll('[data-why]').forEach((x) => (x.onclick = () => { D.note = $('#whyNote').value; D.reason = x.dataset.why; render(); }));
+  $('#notSave').onclick = async () => {
+    D.note = $('#whyNote').value.trim(); if (!D.reason) return; if (D.reason === 'Other' && !D.note) return toast('Write what happened', true);
+    $('#notSave').disabled = true; const g = await gpsQuick();
+    const id = 'N' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    try { await RQ.put({ id, seq: Date.now(), kind: 'not', bill: b.bill, token: S.token, args: { id, bill: b.bill, party: b.party, reason: D.reason, note: D.note, clientTime: Date.now(), ...g } }); }
+    catch (e) { $('#notSave').disabled = false; return fail(e); }
+    U.dv = null; await qRefresh(); toast(navigator.onLine === false ? 'Saved on the phone. It goes to Saravanan when there is network.' : 'Saved. Saravanan will see it.'); render(); qSync();
+  };
+}
+function gpsQuick() { return Promise.race([gps(), new Promise((r) => setTimeout(() => r({}), 9000))]); }
+async function dvSave(b) {
+  const D = S.ui.dv; document.querySelectorAll('#view button').forEach((x) => (x.disabled = true)); toast('Saving…');
+  const g = await gpsQuick(), id = 'D' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), t = Date.now(), ret = b.partnerDone ? 'none' : D.ret || 'none';
+  const items = [{ id, seq: t, kind: 'done', bill: b.bill, token: S.token, args: { id, bill: b.bill, party: b.party, value: b.value, vehicle: b.mode, ret, retVal: +D.retVal || 0, oldBill: D.oldBill || '', oldVal: +D.oldVal || 0, clientTime: t, ...g } }];
+  if (D.p1 && D.p1.length) items.push({ id: id + '-P1', seq: t + 1, kind: 'photo', bill: b.bill, token: S.token, entryId: id, target: 'bill', pages: D.p1 });
+  if (ret !== 'none' && D.p2 && D.p2.length) items.push({ id: id + '-P2', seq: t + 2, kind: 'photo', bill: b.bill, token: S.token, entryId: id, target: 'return', pages: D.p2 });
+  try { for (const it of items) await RQ.put(it); }
+  catch (e) { document.querySelectorAll('#view button').forEach((x) => (x.disabled = false)); return fail(new Error('Could not save on this phone: ' + ((e && e.message) || e))); }
+  S.ui.dv = null; await qRefresh();
+  toast(navigator.onLine === false ? 'Saved on the phone. It uploads when there is network.' : 'Saved. Uploading now.'); render(); window.scrollTo(0, 0); qSync();
+}
+
+/* ---- bill scanner (same as the Staff app: finds the bill edges, drag the corners, Magic Color) ---- */
+function loadImageFile(file, maxDim) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => { let w = img.naturalWidth, h = img.naturalHeight; if (w > maxDim || h > maxDim) { if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; } else { w = Math.round(w * maxDim / h); h = maxDim; } }
+      const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(img, 0, 0, w, h); URL.revokeObjectURL(url); resolve(c); };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Could not read that photo.')); };
+    img.src = url;
+  });
+}
+function detectCorners(src) {
+  const W = src.width, H = src.height, s = Math.min(1, 240 / Math.max(W, H)), w = Math.max(2, Math.round(W * s)), h = Math.max(2, Math.round(H * s));
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.drawImage(src, 0, 0, w, h);
+  const d = x.getImageData(0, 0, w, h).data, n = w * h, g = new Uint8Array(n), hist = new Array(256).fill(0); let i;
+  for (i = 0; i < n; i++) { const v = (d[i * 4] * 0.299 + d[i * 4 + 1] * 0.587 + d[i * 4 + 2] * 0.114) | 0; g[i] = v; hist[v]++; }
+  let sum = 0, sumB = 0, wB = 0, best = 0, t = 128; for (i = 0; i < 256; i++) sum += i * hist[i];
+  for (i = 0; i < 256; i++) { wB += hist[i]; if (!wB) continue; const wF = n - wB; if (!wF) break; sumB += i * hist[i]; const mB = sumB / wB, mF = (sum - sumB) / wF, b = wB * wF * (mB - mF) * (mB - mF); if (b > best) { best = b; t = i; } }
+  const lab = new Int32Array(n), stack = new Int32Array(n); let bestLab = 0, bestSize = 0, cur = 0;
+  for (i = 0; i < n; i++) {
+    if (g[i] <= t || lab[i]) continue; cur++; let sp = 0, size = 0; stack[sp++] = i; lab[i] = cur;
+    while (sp) { const p = stack[--sp]; size++; const px = p % w, py = (p / w) | 0;
+      if (px > 0 && !lab[p - 1] && g[p - 1] > t) { lab[p - 1] = cur; stack[sp++] = p - 1; }
+      if (px < w - 1 && !lab[p + 1] && g[p + 1] > t) { lab[p + 1] = cur; stack[sp++] = p + 1; }
+      if (py > 0 && !lab[p - w] && g[p - w] > t) { lab[p - w] = cur; stack[sp++] = p - w; }
+      if (py < h - 1 && !lab[p + w] && g[p + w] > t) { lab[p + w] = cur; stack[sp++] = p + w; } }
+    if (size > bestSize) { bestSize = size; bestLab = cur; }
+  }
+  const m = 0.04, inset = [[W * m, H * m], [W * (1 - m), H * m], [W * (1 - m), H * (1 - m)], [W * m, H * (1 - m)]];
+  if (bestSize < n * 0.12 || bestSize > n * 0.985) return inset;
+  let tl = null, tr = null, br = null, bl = null, a = 1e9, b2 = -1e9, c2 = -1e9, d2 = 1e9;
+  for (i = 0; i < n; i++) { if (lab[i] !== bestLab) continue; const X = i % w, Y = (i / w) | 0;
+    if (X + Y < a) { a = X + Y; tl = [X, Y]; } if (X + Y > b2) { b2 = X + Y; br = [X, Y]; } if (X - Y > c2) { c2 = X - Y; tr = [X, Y]; } if (X - Y < d2) { d2 = X - Y; bl = [X, Y]; } }
+  const k = 1 / s; return [tl, tr, br, bl].map((p) => [Math.min(W, Math.max(0, (p[0] + 0.5) * k)), Math.min(H, Math.max(0, (p[1] + 0.5) * k))]);
+}
+function scanEditor() {
+  return `<div class="card" style="border-radius:12px;background:#0E141C;color:#fff;border:0"><p style="margin:0 0 8px;font-size:13px;color:#C9F2DA">✨ Bill edges found. If the green box is not on the bill corners, drag the dots.</p>
+    <div id="scanWrap" style="width:100%;text-align:center"><canvas id="scanCv" style="touch-action:none;max-width:100%"></canvas></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px"><button class="btn b-plain" style="color:var(--ink)" id="scRot">⟳ Rotate${S.ui.dv.scan.rot ? ' (' + S.ui.dv.scan.rot * 90 + '°)' : ''}</button><button class="btn b-plain" style="color:var(--ink)" id="scAuto">Find edges again</button></div>
+    <button class="btn b-green full" id="scOk" style="min-height:52px;margin-top:8px;font-size:16px;border-radius:10px">✅ Use this scan</button>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px"><button class="btn b-plain" style="color:var(--ink)" id="scFull">Use full photo</button><button class="btn b-plain" style="color:var(--ink)" id="scRe">↩ Retake</button></div>
+    <p id="scMsg" style="min-height:18px;font-size:13px;color:#F3D9A8"></p></div>`;
+}
+function bindScan() {
+  const D = S.ui.dv, SC = D.scan, cv = $('#scanCv'), W = SC.src.width, H = SC.src.height;
+  const maxW = ($('#scanWrap').clientWidth || 320), maxH = Math.round(window.innerHeight * 0.55), sc = Math.min(maxW / W, maxH / H);
+  cv.width = Math.round(W * sc); cv.height = Math.round(H * sc);
+  const draw = () => { const x = cv.getContext('2d'), P = SC.pts; x.drawImage(SC.src, 0, 0, cv.width, cv.height);
+    x.fillStyle = 'rgba(0,0,0,0.45)'; x.beginPath(); x.rect(0, 0, cv.width, cv.height); x.moveTo(P[0][0] * sc, P[0][1] * sc); for (let i = 3; i >= 1; i--) x.lineTo(P[i][0] * sc, P[i][1] * sc); x.closePath(); x.fill('evenodd');
+    x.strokeStyle = '#22c55e'; x.lineWidth = 2.5; x.beginPath(); P.forEach((p, i) => (i ? x.lineTo(p[0] * sc, p[1] * sc) : x.moveTo(p[0] * sc, p[1] * sc))); x.closePath(); x.stroke();
+    P.forEach((p, i) => { x.beginPath(); x.arc(p[0] * sc, p[1] * sc, SC.drag === i ? 16 : 12, 0, 7); x.fillStyle = 'rgba(34,197,94,0.35)'; x.fill(); x.lineWidth = 3; x.strokeStyle = '#fff'; x.stroke(); }); };
+  const pos = (e) => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / sc, (e.clientY - r.top) / sc]; };
+  cv.addEventListener('pointerdown', (e) => { const p = pos(e); let bi = -1, bd = 1e9; SC.pts.forEach((q, i) => { const d = Math.hypot(q[0] - p[0], q[1] - p[1]); if (d < bd) { bd = d; bi = i; } }); if (bd * sc < 60) { SC.drag = bi; cv.setPointerCapture(e.pointerId); e.preventDefault(); } });
+  cv.addEventListener('pointermove', (e) => { if (SC.drag < 0) return; const p = pos(e); SC.pts[SC.drag] = [Math.min(W, Math.max(0, p[0])), Math.min(H, Math.max(0, p[1]))]; draw(); e.preventDefault(); });
+  const up = () => { SC.drag = -1; draw(); }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  draw();
+  const finish = (out) => { const tw = Math.round(out.width * 0.006), th = Math.round(out.height * 0.006);
+    if (tw || th) { const t = document.createElement('canvas'); t.width = out.width - 2 * tw; t.height = out.height - 2 * th; t.getContext('2d').drawImage(out, -tw, -th); out = t; }
+    enhanceScan(out); out = rotateCanvas(out, SC.rot); D[D.step].push(out.toDataURL('image/jpeg', 0.72).split(',')[1]); D.scan = null; render(); };
+  $('#scRot').onclick = () => { SC.rot = (SC.rot + 1) % 4; $('#scRot').textContent = '⟳ Rotate' + (SC.rot ? ' (' + SC.rot * 90 + '°)' : ''); };
+  $('#scAuto').onclick = () => { SC.pts = detectCorners(SC.src); draw(); };
+  $('#scRe').onclick = () => { D.scan = null; render(); setTimeout(() => $('#camIn') && $('#camIn').click(), 50); };
+  $('#scOk').onclick = () => { $('#scMsg').textContent = 'Scanning…'; setTimeout(() => { try { finish(warpQuad(SC.src, SC.pts)); } catch (e) { $('#scMsg').textContent = '⚠ ' + e.message; } }, 30); };
+  $('#scFull').onclick = () => { $('#scMsg').textContent = 'Scanning…'; setTimeout(() => { const s = SC.src, c = document.createElement('canvas'), k = Math.min(1, 1600 / Math.max(s.width, s.height)); c.width = Math.round(s.width * k); c.height = Math.round(s.height * k); c.getContext('2d').drawImage(s, 0, 0, c.width, c.height); finish(c); }, 30); };
+}
+function rotateCanvas(c, r) { if (!r) return c; const o = document.createElement('canvas'), sw = r % 2; o.width = sw ? c.height : c.width; o.height = sw ? c.width : c.height;
+  const x = o.getContext('2d'); x.translate(o.width / 2, o.height / 2); x.rotate(r * Math.PI / 2); x.drawImage(c, -c.width / 2, -c.height / 2); return o; }
+function solveH(from, to) {
+  const A = []; let i, j, k;
+  for (i = 0; i < 4; i++) { const X = from[i][0], Y = from[i][1], u = to[i][0], v = to[i][1]; A.push([X, Y, 1, 0, 0, 0, -u * X, -u * Y, u]); A.push([0, 0, 0, X, Y, 1, -v * X, -v * Y, v]); }
+  for (i = 0; i < 8; i++) { let mx = i; for (j = i + 1; j < 8; j++) if (Math.abs(A[j][i]) > Math.abs(A[mx][i])) mx = j;
+    const tmp = A[i]; A[i] = A[mx]; A[mx] = tmp; if (Math.abs(A[i][i]) < 1e-12) return null;
+    for (j = 0; j < 8; j++) { if (j === i) continue; const f = A[j][i] / A[i][i]; for (k = i; k < 9; k++) A[j][k] -= f * A[i][k]; } }
+  const h = []; for (i = 0; i < 8; i++) h.push(A[i][8] / A[i][i]); h.push(1); return h;
+}
+function warpQuad(src, P) {
+  const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  let ow = Math.max(dist(P[0], P[1]), dist(P[3], P[2])), oh = Math.max(dist(P[0], P[3]), dist(P[1], P[2]));
+  const lim = 1600 / Math.max(ow, oh); if (lim < 1) { ow *= lim; oh *= lim; } ow = Math.max(50, Math.round(ow)); oh = Math.max(50, Math.round(oh));
+  const Hm = solveH([[0, 0], [ow, 0], [ow, oh], [0, oh]], P); if (!Hm) throw new Error('Corners are not right – drag them to the bill corners.');
+  const sw = src.width, sh = src.height, sd = src.getContext('2d').getImageData(0, 0, sw, sh).data;
+  const out = document.createElement('canvas'); out.width = ow; out.height = oh; const ox = out.getContext('2d'), id = ox.createImageData(ow, oh), od = id.data;
+  for (let y = 0; y < oh; y++) for (let x = 0; x < ow; x++) {
+    const X = x + 0.5, Y = y + 0.5, z = Hm[6] * X + Hm[7] * Y + 1; let u = (Hm[0] * X + Hm[1] * Y + Hm[2]) / z - 0.5, v = (Hm[3] * X + Hm[4] * Y + Hm[5]) / z - 0.5;
+    if (u < 0) u = 0; if (v < 0) v = 0; if (u > sw - 1.001) u = sw - 1.001; if (v > sh - 1.001) v = sh - 1.001;
+    const x0 = u | 0, y0 = v | 0, fx = u - x0, fy = v - y0, i00 = (y0 * sw + x0) * 4, i10 = i00 + 4, i01 = i00 + sw * 4, i11 = i01 + 4, o = (y * ow + x) * 4;
+    for (let ch = 0; ch < 3; ch++) od[o + ch] = (sd[i00 + ch] * (1 - fx) + sd[i10 + ch] * fx) * (1 - fy) + (sd[i01 + ch] * (1 - fx) + sd[i11 + ch] * fx) * fy;
+    od[o + 3] = 255;
+  }
+  ox.putImageData(id, 0, 0); return out;
+}
+function enhanceScan(cv) {
+  const w = cv.width, h = cv.height, x = cv.getContext('2d'), im = x.getImageData(0, 0, w, h), d = im.data, n = w * h; let i;
+  const L = new Float32Array(n); for (i = 0; i < n; i++) L[i] = d[i * 4] * 0.299 + d[i * 4 + 1] * 0.587 + d[i * 4 + 2] * 0.114;
+  const s = Math.max(1, Math.round(Math.max(w, h) / 80)), bw = Math.ceil(w / s), bh = Math.ceil(h / s); let B = new Float32Array(bw * bh);
+  for (i = 0; i < n; i++) { const px = i % w, py = (i / w) | 0, k = ((py / s) | 0) * bw + ((px / s) | 0); if (L[i] > B[k]) B[k] = L[i]; }
+  for (let pass = 0; pass < 3; pass++) { const B2 = new Float32Array(bw * bh);
+    for (let by = 0; by < bh; by++) for (let bx = 0; bx < bw; bx++) { let t = 0, c = 0; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const yy = by + dy, xx = bx + dx; if (yy < 0 || xx < 0 || yy >= bh || xx >= bw) continue; t += B[yy * bw + xx]; c++; } B2[by * bw + bx] = t / c; }
+    B = B2; }
+  for (i = 0; i < n; i++) {
+    let X = (i % w) / s - 0.5, Y = ((i / w) | 0) / s - 0.5; if (X < 0) X = 0; if (Y < 0) Y = 0;
+    const x0 = Math.min(bw - 1, X | 0), y0 = Math.min(bh - 1, Y | 0), x1 = Math.min(bw - 1, x0 + 1), y1 = Math.min(bh - 1, y0 + 1), fx = Math.min(1, X - x0), fy = Math.min(1, Y - y0);
+    let bg = (B[y0 * bw + x0] * (1 - fx) + B[y0 * bw + x1] * fx) * (1 - fy) + (B[y1 * bw + x0] * (1 - fx) + B[y1 * bw + x1] * fx) * fy; if (bg < 40) bg = 40;
+    const r = L[i] / bg, o = i * 4, gain = 255 / bg, o2 = [d[o] * gain, d[o + 1] * gain, d[o + 2] * gain], mm = (o2[0] + o2[1] + o2[2]) / 3;
+    for (let ch = 0; ch < 3; ch++) { let v = mm + (o2[ch] - mm) * 1.35; v = 255 - (255 - v) * 1.3; d[o + ch] = v; }
+    if (r >= 0.93) { const wt = Math.min(1, (r - 0.93) / 0.05); for (let ch = 0; ch < 3; ch++) d[o + ch] = d[o + ch] * (1 - wt) + 255 * wt; }
+  }
+  x.putImageData(im, 0, 0); return cv;
+}
+
+/* ---------------- start ---------------- */
+try { const t = ST.get('route_tok'); if (t) S.token = t; } catch (e) {}
+try { const m = ST.get('route_me'); if (m) S.me = JSON.parse(m); } catch (e) {}
+render();
+if (S.token) load();
+}
+</script>
+<script>if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));</script>
+</body>
+</html>
