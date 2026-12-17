@@ -93,7 +93,7 @@ const ST = (() => { const s = IN_GAS ? window.sessionStorage : window.localStora
 const READS = ['boot', 'poList', 'readyBill', 'salesChart', 'savings', 'transList', 'partyList'];
 function rcKey(fn, args) { return 'route_rc|' + fn + '|' + JSON.stringify(args.slice(1)); }
 function call(fn, ...args) {
-  if (IN_GAS) return new Promise((res, rej) => { const r = google.script.run.withSuccessHandler(res).withFailureHandler(rej); r[fn](...args); });
+  if (IN_GAS) return new Promise((res, rej) => { const r = google.script.run.withSuccessHandler((x) => { if (READS.indexOf(fn) >= 0) { try { localStorage.setItem(rcKey(fn, args), JSON.stringify({ at: Date.now(), r: x })); } catch (e) {} } res(x); }).withFailureHandler(rej); r[fn](...args); });
   const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), fn === 'transPhoto' || fn === 'savePO' || fn === 'delPhoto' ? 120000 : 30000);
   return fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn, args }), redirect: 'follow', signal: ctl.signal })
     .then((r) => { clearTimeout(tm); if (!r.ok) throw new Error('net'); return r.json(); })
@@ -148,8 +148,15 @@ async function doLogin() {
   const pin = $('#pin').value; if (!pin) return;
   try { const r = await call('login', pin); S.token = r.token; S.me = r; S.staffList = r.staff; ST.set('route_tok', r.token); ST.set('route_me', JSON.stringify(r)); await load(); } catch (e) { fail(e); }
 }
+/* 17 Dec 2026: show the last saved screen at once, then update it when the server answers (the server takes a few seconds). */
+function savedRead(fn, args) { try { const c = JSON.parse(localStorage.getItem(rcKey(fn, args)) || 'null'); return c && Date.now() - c.at < 12 * 3600e3 ? c.r : null; } catch (e) { return null; } }
+function typing() { const a = document.activeElement; return a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && a.id !== 'pin'; }
+function updBar(on) { let b = document.getElementById('updbar'); if (!on) { if (b) b.remove(); return; } if (!b) { b = document.createElement('div'); b.id = 'updbar'; b.style.cssText = 'position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:9;background:#16202C;color:#fff;font-size:13px;padding:6px 12px;border-radius:14px;opacity:.85'; b.textContent = 'Updating…'; document.body.appendChild(b); } }
 async function load() {
-  try { S.data = await call('boot', S.token, S.as); S.tab = S.tab || defaultTab(); render(); } catch (e) { fail(e); }
+  const old = !S.data && savedRead('boot', [S.token, S.as]);
+  if (old && old.me) { S.data = old; S.tab = S.tab || defaultTab(); render(); updBar(true); }
+  try { const d = await call('boot', S.token, S.as); S.data = d; S.tab = S.tab || defaultTab(); if (!old || !typing()) render(); } catch (e) { fail(e); }
+  updBar(false);
 }
 function defaultTab() { const r = S.data.me.role; return r === 'owner' ? 'board' : r === 'office' ? 'pos' : r === 'delivery' ? 'mine' : r === 'orders' ? 'plan' : r === 'accounts' ? 'ready' : 'none'; }
 
@@ -759,7 +766,12 @@ function poLeftTag(p, t) {
   if (d === 0) return '<span class="tag t-bad">Last day today</span>';
   return `<span class="tag ${d <= 2 ? 't-warn' : ''}">${d} day${d === 1 ? '' : 's'} left</span>`;
 }
-async function poLoad() { try { S.po = await call('poList', S.token); render(); } catch (e) { fail(e); } }
+async function poLoad() {
+  const old = !S.po && savedRead('poList', [S.token]);
+  if (old && old.pos) { S.po = old; render(); updBar(true); }
+  try { S.po = await call('poList', S.token); if (!old || !typing()) render(); } catch (e) { fail(e); }
+  updBar(false);
+}
 
 const PO_KIND = (c) => /zepto|kirana ?kart|blink|swiggy|instamart|bigbasket|innovative retail/i.test(c) ? 'qc' : /d ?mart|avenue super|kpn|pothys|lu ?lu|jeyachandran|jeyarama|apollo|paarr|kaleesuwari|saravana|wonderla/i.test(c) ? 'mt' : 'gt';
 const poAmm = (p) => /ammana/i.test((p.note || '') + ' ' + (p.cust || ''));
@@ -824,6 +836,22 @@ function poView() {
         <span style="display:flex;gap:6px">${p.st === 'confirm' ? `<button class="btn b-green" data-appr="${esc(p.id)}" style="min-height:40px">Approve</button>` : ''}<button class="btn b-plain" data-more="${esc(p.id)}" style="min-height:40px" aria-haspopup="menu">More ▾</button></span>
         ${U.poMenu === p.id ? poMenu(p) : ''}${f === 'billed' ? '<div style="flex-basis:100%">' + asgStrip(p) + '</div>' : ''}</div>`).join('') || '<p class="mut">No POs here.</p>'}</div>`;
 }
+/* 17 Dec 2026: the order photo / PO page shown inside the PO, to check each item and box / pc against it. Tap the photo to zoom. */
+S.ph = {};
+function phBlock(p, sticky) {
+  const c = S.ph[p.id];
+  if (!c) { S.ph[p.id] = { loading: 1 }; setTimeout(() => call('poPhoto', S.token, p.id).then((r) => { S.ph[p.id] = r; if (!typing()) render(); }).catch((e) => { S.ph[p.id] = { err: (e && e.message) || String(e) }; render(); }), 0); }
+  const x = S.ph[p.id], link = `<a href="${esc(p.photo)}" target="_blank" rel="noopener">Open the original</a>`;
+  const body = x.loading ? '<p class="mut" style="margin:6px 0">Loading the photo…</p>' : x.err ? `<p class="mut" style="margin:6px 0">Could not show the photo here (${esc(x.err)}).</p>`
+    : `<div style="overflow:auto;max-height:${sticky ? '45vh' : '75vh'};border:1px solid #DDE2EA;border-radius:10px;background:#F4F6F9"><img src="data:${esc(x.mime || 'image/jpeg')};base64,${x.img}" alt="Order photo" onclick="this.style.width = this.style.width === '230%' ? '100%' : '230%'" style="width:100%;display:block;cursor:zoom-in"></div>`;
+  return `<div style="${sticky ? 'position:sticky;top:0;z-index:3;background:#fff;padding:6px 0 10px;' : 'margin:10px 0;'}"><div class="row" style="margin-bottom:6px"><b style="font-size:14px">Order photo – check each item and box / pc</b><span style="font-size:13px">${x.img ? `<button class="link" data-phrot="${esc(p.id)}">⟳ Rotate</button> · ` : ''}${link}</span></div>${body}<p class="mut" style="margin:4px 0 0;font-size:12px">Tap the photo to zoom in or out.</p></div>`;
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest && e.target.closest('[data-phrot]'); if (!b) return;
+  const x = S.ph[b.dataset.phrot]; if (!x || !x.img) return;
+  const im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = im.height; c.height = im.width; const g = c.getContext('2d'); g.translate(c.width / 2, c.height / 2); g.rotate(Math.PI / 2); g.drawImage(im, -im.width / 2, -im.height / 2); x.img = c.toDataURL('image/jpeg', 0.85).split(',')[1]; x.mime = 'image/jpeg'; render(); };
+  im.src = 'data:' + (x.mime || 'image/jpeg') + ';base64,' + x.img;
+});
 function poDetail() {
   const D = S.po, p = D.pos.find((x) => x.id === S.ui.poSel), t = D.today;
   if (!p) { S.ui.poSel = null; return poView(); }
@@ -842,7 +870,7 @@ function poDetail() {
   }
   const SK = S.ui.poStock && S.ui.poStock.id === p.id ? S.ui.poStock : null;
   const who = { confirm: 'Owner: approve, hold or cancel this PO.', hold: 'On hold. The owner approves or cancels it.', open: 'Saravanan or owner: check stock, set the qty to bill, then send for billing.', ready: 'Kavitha / Visanth / Murugan: bill the qty shown, type the bill no and tap Billed.' }[p.st] || '';
-  const stockCard = !SK ? '' : SK.loading ? '<div class="card mut">Reading stock…</div>' : `<div class="card" style="border:2px solid var(--ink)"><h2 style="margin-top:0">Check stock and set the qty to bill</h2><p class="mut" style="margin:0 0 8px">Stock from the SSL Link Database${SK.fresh ? ' (updated ' + esc(SK.fresh) + ')' : ''}. Lines set to 0 are left out of the bill.</p>
+  const stockCard = !SK ? '' : SK.loading ? '<div class="card mut">Reading stock…</div>' : `<div class="card" style="border:2px solid var(--ink)"><h2 style="margin-top:0">Check stock and set the qty to bill</h2><p class="mut" style="margin:0 0 8px">Stock from the SSL Link Database${SK.fresh ? ' (updated ' + esc(SK.fresh) + ')' : ''}. Lines set to 0 are left out of the bill.</p>${p.photo ? phBlock(p, true) : ''}
       ${SK.lines.map((l, i) => { const q = SK.q[i], po = l.o != null ? l.o : l.q, over = l.stock != null && q > l.stock; return `<div style="display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:10px;margin-bottom:6px;border-radius:10px;${over ? 'background:#FFF1EF;border:1px solid #F3B4AB' : 'background:#F8F9FB;border:1px solid #E4E8EE'}"><div><b style="font-size:14px">${esc(l.p)}</b><div class="mut" style="font-size:12px">PO qty ${esc(po)} · in stock <b style="color:${l.stock == null ? 'inherit' : l.stock >= po ? 'var(--green)' : 'var(--red)'}">${l.stock == null ? 'not matched' : l.stock}</b>${l.busy && l.busy !== l.p ? ' · Busy: ' + esc(l.busy) : ''}</div>${over ? '<div style="color:var(--red);font-size:12px;font-weight:600">Only ' + l.stock + ' in stock</div>' : ''}</div>
         <div style="display:flex;align-items:center;gap:4px"><button class="btn b-plain" data-sqm="${i}" aria-label="One less">−</button><input data-sq="${i}" type="number" min="0" value="${q}" aria-label="Qty to bill, ${esc(l.p)}" style="width:70px;min-height:44px;text-align:center;font-weight:600"><button class="btn b-plain" data-sqp="${i}" aria-label="One more">+</button></div></div>`; }).join('')}
       <div class="row" style="gap:8px;justify-content:flex-start;margin-top:8px"><button class="btn b-plain" id="poFit">Set every line to what is in stock</button><button class="btn b-plain" id="poStockX">Close</button><button class="btn b-green" id="poClear">Send for billing</button></div></div>`;
@@ -851,7 +879,7 @@ function poDetail() {
       <p class="mut" style="margin:6px 0">${esc(p.no || 'No PO no')} · from ${esc(p.src)} · PO ${dd(p.poDate)} · ${p.last ? 'expiry ' + dd(p.last) : 'no expiry date on the PO'} ${poLeftTag(p, t)}${p.appt ? ' · delivery appointment ' + dd(p.appt) : ''}${p.bill ? ' · bill ' + esc(p.bill) : ''}</p>
       ${p.note ? `<p style="margin:6px 0;color:var(--amber);font-weight:600">${esc(p.note)}</p>` : ''}
       ${who ? `<p style="margin:6px 0;color:#1B4FB0;font-weight:600">${who}</p>` : ''}${p.st === 'part' ? '<p style="margin:6px 0;color:#1E6B3A;font-weight:600">Delivered in part – this PO is closed. Anything not supplied needs a fresh PO from the customer.</p>' : ''}${p.st === 'confirm' ? '<p style="margin:6px 0;color:#1B4FB0">From a staff photo: check the items against the photo, fix with "Edit details", then confirm.</p>' : ''}
-      ${p.photo ? `<p style="margin:6px 0"><a href="${esc(p.photo)}" target="_blank" rel="noopener">Open the order photo</a></p>` : ''}
+      ${p.photo && !SK ? phBlock(p, false) : ''}
       ${p.lines.length && p.lines[0].v != null ? (/items NOT verified/.test(p.note || '') ? '<p class="t-bad" style="margin:4px 0">⚠ Items read from the PO file but NOT verified against the PO total – check the PO file before use.</p>' : '<p class="t-ok" style="margin:4px 0">✓ Items read from the PO file and checked against the PO total.</p>') : ''}${poPhone() ? (p.lines.map((l) => `<div style="border:1px solid #DDE2EA;border-radius:12px;padding:10px 12px;margin-top:8px"><div style="font-weight:600;font-size:14px;line-height:1.35">${esc(l.p)}</div>${l.e ? `<div class="mut" style="font-size:11px">${esc(l.e)}</div>` : ''}<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:6px"><div><div class="mut" style="font-size:11px">Qty</div><b style="font-size:16px">${esc(l.q)}</b></div><div><div class="mut" style="font-size:11px">MRP</div><b>${l.m != null && l.m !== '' ? '₹' + esc(Number(l.m).toFixed(0)) : '–'}</b></div><div><div class="mut" style="font-size:11px">Rate</div>${l.r != null && l.r !== '' ? esc(Number(l.r).toFixed(2)) : '–'}</div><div><div class="mut" style="font-size:11px">Value</div>${l.v != null && l.v !== '' ? esc(Math.round(l.v).toLocaleString('en-IN')) : '–'}</div></div></div>`).join('') || '<p class="mut">No items typed yet – see the photo.</p>') : ''}<div class="scroll" style="${poPhone() ? 'display:none' : ''}"><table><thead><tr><th>Product</th><th class="n">Qty</th>${p.lines.some((l) => l.m != null || l.v != null) ? '<th class="n">MRP</th>' : ''}${p.lines.some((l) => l.v != null) ? '<th class="n">Rate</th><th class="n">Value</th>' : ''}</tr></thead><tbody>${p.lines.map((l) => `<tr><td>${esc(l.p)}${l.e ? '<div class="mut">' + esc(l.e) + '</div>' : ''}</td><td class="n">${esc(l.q)}</td>${p.lines.some((x) => x.m != null || x.v != null) ? `<td class="n">${l.m != null ? esc(Number(l.m).toFixed(2)) : '<span class="mut" title="MRP not printed on this PO">–</span>'}</td>` : ''}${p.lines.some((x) => x.v != null) ? `<td class="n">${l.r != null ? esc(Number(l.r).toFixed(2)) : ''}</td><td class="n">${l.v != null ? esc(Math.round(l.v).toLocaleString('en-IN')) : ''}</td>` : ''}</tr>`).join('') || '<tr><td colspan="2" class="mut">No items typed yet – see the photo.</td></tr>'}</tbody></table></div></div>
     ${stockCard}<div class="card"><h2>Track</h2>${p.log.map(([w, when]) => `<div style="padding:6px 0;border-bottom:1px solid #EEF1F5"><b style="font-size:14px">${esc(w)}</b><div class="mut">${esc(when)}</div></div>`).join('')}</div>
     ${A.length ? `<div class="card"><h2>Update</h2><div class="row" style="gap:8px;justify-content:flex-start">${A.join('')}</div></div>` : ''}`;
