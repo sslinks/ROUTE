@@ -650,7 +650,7 @@ function visitView(s, hm) {
     ${sugBlock(s.party)}
     <div class="fsec">Record the visit (GPS is saved with it)</div>
     <div class="fact">${ACT.map(([x, l, bg, fg]) => x === 'order' && blockOrder ? '<button disabled style="background:#E4E8EE;color:#6B7A90;border:0">Order blocked (hold)</button>' : `<button data-kind="${x}" class="${k === x ? 'sel' : ''}" style="background:${bg};color:${fg};border:${bg === '#fff' ? '1px solid #CBD3DE' : '0'}">${l}</button>`).join('')}</div>
-    ${k === 'order' ? '<button class="ffoot" data-tabgo="newpo" style="display:block;width:100%;margin:10px 0 0;min-height:44px;border:1px dashed #9DBEE6;background:#F6F9FE;border-radius:10px;font-weight:600;color:#1B5FD6">+ Send the order items / photo to the office</button>' : ''}
+    ${k === 'order' ? `<label for="vph" style="display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:10px 0 0;min-height:50px;border:1px dashed #9DBEE6;background:#F6F9FE;border-radius:10px;font-weight:600;color:#1B5FD6;cursor:pointer">📷 ${U.vph ? 'Retake the order photo' : 'Take a photo of the order'}</label><input id="vph" type="file" accept="image/\*" capture="environment" style="display:none">${U.vph ? `<div style="display:flex;gap:10px;align-items:center;margin-top:8px"><img src="${U.vph.url}" alt="Order photo" style="width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid #DDE2EA"><span style="flex:1;font-size:14px;color:#1E6B3A"><b>Photo ready.</b> It goes to the office when you tap Save visit.</span><button class="link" id="vphX">Remove</button></div>` : ''}` : ''}
     ${k === 'paid' ? `<label class="f" for="vb">Bill no(s).</label><input id="vb" type="text" style="width:100%" placeholder="SSL-9xxx"><label class="f">Mode</label><div class="opt">${['Cash', 'Cheque', 'UPI / NEFT'].map((m) => `<button data-pm="${m}" class="${U.pm === m ? 'on' : ''}">${m}</button>`).join('')}</div><label class="f" for="va">Amount (₹)</label><input id="va" type="number" inputmode="decimal" style="width:100%">` : ''}
     <label class="f" for="vn" style="font-size:14px">Note for the office</label><textarea id="vn" rows="3" placeholder="e.g. Manager on leave, come back Thursday" style="width:100%;border-radius:12px"></textarea>
     <button class="btn b-green full" style="margin-top:12px;min-height:52px;border-radius:12px;font-size:16px" id="vsave" ${k ? '' : 'disabled'}>${k ? 'Save visit' : 'Pick what happened, then save'}</button></div>`;
@@ -658,18 +658,21 @@ function visitView(s, hm) {
 bind.plan = () => {
   const U = S.ui;
   document.querySelectorAll('[data-day]').forEach((b) => (b.onclick = () => { U.day = +b.dataset.day; U.sel = null; render(); }));
-  document.querySelectorAll('[data-v]').forEach((b) => (b.onclick = () => { U.sel = +b.dataset.v; U.kind = null; render(); window.scrollTo(0, 0); }));
-  if ($('#vback')) $('#vback').onclick = () => { U.sel = null; render(); };
+  document.querySelectorAll('[data-v]').forEach((b) => (b.onclick = () => { U.sel = +b.dataset.v; U.kind = null; U.vph = null; render(); window.scrollTo(0, 0); }));
+  if ($('#vback')) $('#vback').onclick = () => { U.sel = null; U.vph = null; render(); };
   document.querySelectorAll('[data-mapn]').forEach((g) => (g.onclick = () => { U.sel = +g.dataset.mapn; U.kind = null; render(); window.scrollTo(0, 0); }));
   if ($('#othp')) { (S.parties ? Promise.resolve(S.parties) : call('partyList', S.token).then((l) => (S.parties = l))).then((l) => { if ($('#othl')) $('#othl').innerHTML = l.map((p) => `<option value="${esc(p)}">`).join(''); }).catch(() => {});
     $('#othGo').onclick = () => { const p = $('#othp').value.trim(); if (!p) return toast('Type the shop name', true); U.other = p; U.sel = 'other'; U.kind = null; render(); window.scrollTo(0, 0); }; }
   document.querySelectorAll('[data-kind]').forEach((b) => (b.onclick = () => { const n = $('#vn') ? $('#vn').value : ''; U.kind = b.dataset.kind; render(); if ($('#vn')) $('#vn').value = n; }));
+  if ($('#vph')) $('#vph').onchange = () => { const f = $('#vph').files[0]; if (!f) return; const n = $('#vn') ? $('#vn').value : ''; if (U.vph) URL.revokeObjectURL(U.vph.url); U.vph = { f, url: URL.createObjectURL(f) }; render(); if ($('#vn')) $('#vn').value = n; };
+  if ($('#vphX')) $('#vphX').onclick = () => { const n = $('#vn') ? $('#vn').value : ''; URL.revokeObjectURL(U.vph.url); U.vph = null; render(); if ($('#vn')) $('#vn').value = n; };
   document.querySelectorAll('[data-pm]').forEach((b) => (b.onclick = () => { U.pm = b.dataset.pm; document.querySelectorAll('[data-pm]').forEach((x) => x.classList.toggle('on', x === b)); }));
   if ($('#vsave')) $('#vsave').onclick = async () => {
     const day = S.data.plan.days[U.day || 0], s = U.sel === 'other' ? { party: U.other } : day.stops[U.sel];
     $('#vsave').disabled = true; toast('Saving with GPS…'); const g = await gps();
-    try { await call('recordVisit', S.token, { party: s.party, kind: U.kind, bills: $('#vb') ? $('#vb').value.trim() : '', pay: U.kind === 'paid' ? (U.pm || '') : '', amount: $('#va') ? $('#va').value : 0, note: $('#vn').value.trim(), ...g }, S.as);
-      U.done = U.done || {}; if (U.sel !== 'other') U.done[(U.day || 0) + ':' + U.sel] = U.kind; U.sel = null; toast('Visit saved'); render(); } catch (e) { fail(e); $('#vsave').disabled = false; }
+    try { if (U.kind === 'order' && U.vph && !U.vph.sent) { toast('Sending the order photo…'); S.po = await call('savePO', S.token, { cust: s.party, src: 'Visit', lines: [], note: $('#vn').value.trim(), photo: await shrink(U.vph.f) }); U.vph.sent = 1; }
+      await call('recordVisit', S.token, { party: s.party, kind: U.kind, bills: $('#vb') ? $('#vb').value.trim() : '', pay: U.kind === 'paid' ? (U.pm || '') : '', amount: $('#va') ? $('#va').value : 0, note: $('#vn').value.trim(), ...g }, S.as);
+      U.done = U.done || {}; if (U.sel !== 'other') U.done[(U.day || 0) + ':' + U.sel] = U.kind; const ph = U.kind === 'order' && U.vph; if (U.vph) URL.revokeObjectURL(U.vph.url); U.vph = null; U.sel = null; toast(ph ? 'Visit saved · order photo sent to office' : 'Visit saved'); render(); } catch (e) { fail(e); $('#vsave').disabled = false; }
   };
 };
 
