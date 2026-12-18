@@ -94,7 +94,7 @@ const READS = ['boot', 'poList', 'readyBill', 'salesChart', 'savings', 'transLis
 function rcKey(fn, args) { return 'route_rc|' + fn + '|' + JSON.stringify(args.slice(1)); }
 function call(fn, ...args) {
   if (IN_GAS) return new Promise((res, rej) => { const r = google.script.run.withSuccessHandler((x) => { if (READS.indexOf(fn) >= 0) { try { localStorage.setItem(rcKey(fn, args), JSON.stringify({ at: Date.now(), r: x })); } catch (e) {} } res(x); }).withFailureHandler(rej); r[fn](...args); });
-  const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), fn === 'transPhoto' || fn === 'savePO' || fn === 'delPhoto' ? 120000 : 30000);
+  const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), fn === 'transPhoto' || fn === 'savePO' || fn === 'delPhoto' || fn === 'shopSuggest' ? 120000 : 30000);
   return fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn, args }), redirect: 'follow', signal: ctl.signal })
     .then((r) => { clearTimeout(tm); if (!r.ok) throw new Error('net'); return r.json(); })
     .then((j) => { if (!j.ok) { const e = new Error(j.error); e.server = true; throw e; } S.offline = false; if (READS.indexOf(fn) >= 0) { try { localStorage.setItem(rcKey(fn, args), JSON.stringify({ at: Date.now(), r: j.result })); } catch (e) {} } return j.result; })
@@ -494,12 +494,33 @@ function planView() {
   const P = S.data.plan, U = S.ui;
   if (!P.days.length) return '<div class="card"><h2>No route plan loaded</h2><p class="mut">The weekly plan file has not been uploaded yet.</p></div>';
   const di = U.day || 0, day = P.days[di], hm = {}; S.data.holds.forEach((h) => (hm[h.party.toLowerCase().replace(/[^a-z0-9]/g, '')] = h));
+  if (U.sel === 'other' && U.other) return visitView({ party: U.other, chips: [], grade: '', dueTxt: '–', n: '' }, hm);
   if (U.sel != null) return visitView(day.stops[U.sel], hm);
   return `<div class="tabs">${P.days.map((d, i) => `<button class="pill ${i === di ? 'on' : ''}" data-day="${i}">${esc(d.label)}</button>`).join('')}</div>
     <div class="card"><b>${esc(day.area)} beat</b><div class="mut">${esc(day.detail)} · ${day.stops.length} calls · about ${Math.round(day.km)} km</div></div>
     ${day.stops.map((s, i) => { const h = hm[s.party.toLowerCase().replace(/[^a-z0-9]/g, '')]; const done = (U.done || {})[di + ':' + i];
       return `<button class="stop" data-v="${i}"><span class="num" style="background:${done ? 'var(--green)' : h ? 'var(--red)' : 'var(--blue)'}">${done ? '✓' : s.n}</span><span style="flex:1"><b>${esc(s.party)}</b>${h ? ` <span class="tag t-bad">Hold: ${esc(h.type)}</span>` : ''}<br>${s.chips.map((c) => `<span class="tag ${{ go: 't-blue', warn: 't-warn', money: 't-ok', bad: 't-bad' }[c.k] || ''}" style="margin:2px 4px 0 0">${esc(c.t)}</span>`).join('')}</span></button>`; }).join('')}
-    ${day.extra && day.extra.length ? `<p class="mut">If time permits: ${esc(day.extra.join(' · '))}</p>` : ''}`;
+    ${day.extra && day.extra.length ? `<p class="mut">If time permits: ${esc(day.extra.join(' · '))}</p>` : ''}
+    <div class="card"><label class="f" for="othp" style="margin-top:0">Another shop (not on this list)</label><div style="display:flex;gap:6px"><input id="othp" type="text" list="othl" placeholder="Type the shop name" style="flex:1"><datalist id="othl"></datalist><button class="btn b-blue" id="othGo">Open</button></div>
+    <p class="mut" style="font-size:12px;margin:4px 0 0">See its suggestions and log your visit.</p></div>`;
+}
+/* 18 Dec 2026: suggestions for the shop (from BUSY sales) - David decides */
+S.sug = {};
+function sugBlock(party) {
+  const x = S.sug[party];
+  if (!x) { S.sug[party] = { loading: 1 }; setTimeout(() => call('shopSuggest', S.token, party, S.as).then((r) => { S.sug[party] = r; if (!typing()) render(); }).catch((e) => { S.sug[party] = { err: (e && e.message) || String(e) }; render(); }), 0); return '<div class="card"><b>Suggested order</b><p class="mut">Working out from this shop\'s past bills…</p></div>'; }
+  if (x.loading) return '<div class="card"><b>Suggested order</b><p class="mut">Working out from this shop\'s past bills…</p></div>';
+  if (x.err) return `<div class="card"><b>Suggested order</b><p class="mut">Could not load (${esc(x.err)}).</p></div>`;
+  const row = (u, extra) => `<div style="display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-top:1px solid var(--line)"><div style="flex:1"><b style="font-size:14px">${esc(u.p)}</b><div class="mut" style="font-size:12px">${extra}</div></div>${u.q ? `<div style="text-align:right;white-space:nowrap"><b>${u.q}</b> <span class="mut" style="font-size:12px">${esc(u.unit || '')}</span></div>` : ''}</div>`;
+  const dues = x.dues ? `<div style="background:${x.dues.over60 ? '#FDECEA' : '#FFF6DE'};border-radius:8px;padding:8px 10px;margin:8px 0;font-size:14px"><b>Collect:</b> ${inr(x.dues.total)} pending (${x.dues.n} bill${x.dues.n > 1 ? 's' : ''})${x.dues.overdue ? ' · ' + inr(x.dues.overdue) + ' overdue' : ''}${x.dues.over60 ? ' · <b style="color:var(--red)">' + inr(x.dues.over60) + ' over 60 days</b>' : ''}</div>` : '';
+  if (!x.match) return `<div class="card"><b>Suggested order</b>${dues}<p class="mut">${esc(x.note || 'No sales history for this shop.')}</p></div>`;
+  return `<div class="card"><div class="row"><b>Suggested order</b><span class="mut" style="font-size:12px">BUSY sales to ${esc(x.asOf)}</span></div>
+    <p class="mut" style="margin:2px 0 6px;font-size:13px">${x.match !== undefined ? esc(x.match) + ' · ' : ''}${x.billsN} bills this year${x.billGap ? ' · orders about every ' + x.billGap + ' days' : ''}${x.daysSinceBill != null ? ' · last bill ' + x.daysSinceBill + ' days ago' : ''}</p>
+    ${x.tip ? `<div style="background:#EAF2FB;border-radius:8px;padding:8px 10px;font-size:14px;color:#174A94;margin-bottom:6px">💡 ${esc(x.tip)}</div>` : ''}${dues}
+    ${x.usual.length ? '<div style="font-weight:700;margin-top:8px">Usually buys <span class="mut" style="font-weight:400;font-size:12px">(qty = its usual order)</span></div>' + x.usual.map((u) => row(u, (u.due ? '<b style="color:var(--green)">Due now</b> · ' : '') + 'bought ' + u.n + '× · last ' + esc(u.last) + (u.gap ? ' · every ~' + u.gap + ' days' : ''))).join('') : ''}
+    ${x.missing.length ? '<div style="font-weight:700;margin-top:10px;color:var(--amber)">Stopped buying – ask why</div>' + x.missing.map((u) => row(u, 'bought ' + u.n + '× · last ' + esc(u.last) + ' (' + u.days + ' days ago)')).join('') : ''}
+    ${x.tryNew.length ? '<div style="font-weight:700;margin-top:10px">Offer something new <span class="mut" style="font-weight:400;font-size:12px">(similar shops buy, this shop never did)</span></div>' + x.tryNew.map((t) => row({ p: t.p }, t.shops + ' similar shops buy it')).join('') : ''}
+    <p class="mut" style="font-size:12px;margin:8px 0 0">Suggestions only – from SSL sales in BUSY (Ammana sales not included). You decide the order.</p></div>`;
 }
 function visitView(s, hm) {
   const U = S.ui, h = hm[s.party.toLowerCase().replace(/[^a-z0-9]/g, '')], k = U.kind;
@@ -508,7 +529,9 @@ function visitView(s, hm) {
   return `<button class="btn b-plain" id="vback">‹ My route</button><div class="card" style="margin-top:10px"><h2 style="font-size:20px">${esc(s.party)}</h2><div class="mut">Grade ${esc(s.grade || '–')} · due ${esc(s.dueTxt)}</div>
     ${h ? `<div class="hold"><b>Owner hold: ${esc(h.type)}</b><br>${esc(h.reason)}</div>` : ''}
     <div style="margin:8px 0">${s.chips.map((c) => `<div>• ${esc(c.t)}</div>`).join('')}</div>
-    <a class="btn b-plain full" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="${nav}" target="_blank" rel="noopener">Navigate to this shop</a>
+    <a class="btn b-plain full" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="${nav}" target="_blank" rel="noopener">Navigate to this shop</a></div>
+    ${sugBlock(s.party)}
+    <div class="card"><b>Log this visit</b>
     <label class="f">What happened</label><div class="opt">${[['order', 'Order taken'], ['paid', 'Payment collected'], ['visit', 'Visited, no order'], ['closed', 'Shop closed']].map(([x, l]) => `<button data-kind="${x}" class="${k === x ? 'on' : ''}" ${x === 'order' && blockOrder ? 'disabled' : ''}>${l}${x === 'order' && blockOrder ? ' (hold)' : ''}</button>`).join('')}</div>
     ${k === 'paid' ? `<label class="f" for="vb">Bill no(s).</label><input id="vb" type="text" style="width:100%" placeholder="SSL-9xxx"><label class="f">Mode</label><div class="opt">${['Cash', 'Cheque', 'UPI / NEFT'].map((m) => `<button data-pm="${m}" class="${U.pm === m ? 'on' : ''}">${m}</button>`).join('')}</div><label class="f" for="va">Amount (₹)</label><input id="va" type="number" inputmode="decimal" style="width:100%">` : ''}
     <label class="f" for="vn">Note</label><textarea id="vn" rows="2"></textarea>
@@ -519,13 +542,15 @@ bind.plan = () => {
   document.querySelectorAll('[data-day]').forEach((b) => (b.onclick = () => { U.day = +b.dataset.day; U.sel = null; render(); }));
   document.querySelectorAll('[data-v]').forEach((b) => (b.onclick = () => { U.sel = +b.dataset.v; U.kind = null; render(); }));
   if ($('#vback')) $('#vback').onclick = () => { U.sel = null; render(); };
+  if ($('#othp')) { (S.parties ? Promise.resolve(S.parties) : call('partyList', S.token).then((l) => (S.parties = l))).then((l) => { if ($('#othl')) $('#othl').innerHTML = l.map((p) => `<option value="${esc(p)}">`).join(''); }).catch(() => {});
+    $('#othGo').onclick = () => { const p = $('#othp').value.trim(); if (!p) return toast('Type the shop name', true); U.other = p; U.sel = 'other'; U.kind = null; render(); window.scrollTo(0, 0); }; }
   document.querySelectorAll('[data-kind]').forEach((b) => (b.onclick = () => { U.kind = b.dataset.kind; render(); }));
   document.querySelectorAll('[data-pm]').forEach((b) => (b.onclick = () => { U.pm = b.dataset.pm; document.querySelectorAll('[data-pm]').forEach((x) => x.classList.toggle('on', x === b)); }));
   if ($('#vsave')) $('#vsave').onclick = async () => {
-    const day = S.data.plan.days[U.day || 0], s = day.stops[U.sel];
+    const day = S.data.plan.days[U.day || 0], s = U.sel === 'other' ? { party: U.other } : day.stops[U.sel];
     $('#vsave').disabled = true; toast('Saving with GPS…'); const g = await gps();
     try { await call('recordVisit', S.token, { party: s.party, kind: U.kind, bills: $('#vb') ? $('#vb').value.trim() : '', pay: U.kind === 'paid' ? (U.pm || '') : '', amount: $('#va') ? $('#va').value : 0, note: $('#vn').value.trim(), ...g }, S.as);
-      U.done = U.done || {}; U.done[(U.day || 0) + ':' + U.sel] = 1; U.sel = null; toast('Visit saved'); render(); } catch (e) { fail(e); $('#vsave').disabled = false; }
+      U.done = U.done || {}; if (U.sel !== 'other') U.done[(U.day || 0) + ':' + U.sel] = 1; U.sel = null; toast('Visit saved'); render(); } catch (e) { fail(e); $('#vsave').disabled = false; }
   };
 };
 
@@ -775,7 +800,7 @@ async function poLoad() {
 
 const PO_KIND = (c) => /zepto|kirana ?kart|blink|swiggy|instamart|bigbasket|innovative retail/i.test(c) ? 'qc' : /d ?mart|avenue super|kpn|pothys|lu ?lu|jeyachandran|jeyarama|apollo|paarr|kaleesuwari|saravana|wonderla/i.test(c) ? 'mt' : 'gt';
 const poAmm = (p) => /ammana/i.test((p.note || '') + ' ' + (p.cust || ''));
-const poVal = (p) => (p.lines || []).reduce((a, l) => a + (+l.v || 0), 0);
+const poVal = (p) => (p.lite ? +p.val || 0 : (p.lines || []).reduce((a, l) => a + (+l.v || 0), 0));   /* 17 Dec 2026: closed POs come as one line */
 const OWN_STEPS = [['confirm', '1. Not confirmed', 'You approve'], ['open', '2. Stock check', 'You or Saravanan'], ['ready', '3. To bill', 'Kavitha, Visanth, Murugan'], ['billed', '4. To deliver', 'Saravanan'], ['done', '5. Delivered', 'From the Staff app']];
 const OWN_VIEWS = [['all', 'All POs', 'Every PO, search all'], ['expired', 'Expired', 'Last date passed, not delivered'], ['cancelled', 'Cancelled', 'By you or the customer']];
 const OFF_STEPS = [['open', 'Stock check', 'Approved by the owner. Check stock and send each PO for billing.'], ['billed', 'To deliver', 'Billed by Accounts. Assign each bill: how it goes and who goes (1 or 2 people).'], ['done', 'Delivered', 'Marked from the delivery entry (Route app or Staff app).']];
@@ -809,7 +834,7 @@ function poView() {
       <div class="card"><p class="mut" style="margin:0 0 6px">${step[2]}</p>
       ${list.map((p) => `<button data-po="${esc(p.id)}" style="display:block;width:100%;text-align:left;background:#fff;border:1px solid ${p.last && poLeft(p, t) !== null && poLeft(p, t) <= 0 && poPending(p) ? '#D9A39C' : 'var(--line)'};border-radius:8px;padding:12px;margin-top:8px;color:var(--ink);font:inherit">
         <div class="row"><b style="font-size:15px">${esc(p.cust)}</b>${poLeftTag(p, t) || `<span class="tag ${PO_ST[p.st][1]}">${PO_ST[p.st][0]}</span>`}</div>
-        <div class="mut">${esc(p.no || 'No PO no')} · ${p.lines.length} item${p.lines.length === 1 ? '' : 's'}${poVal(p) ? ' · ' + inr(poVal(p)) : ''}${p.bill ? ' · bill ' + esc(p.bill) : ''}${poAmm(p) ? ' · bill from Ammana' : ''}</div></button>${f === 'billed' ? asgStrip(p) : ''}`).join('') || '<p class="mut">Nothing here.</p>'}</div>`;
+        <div class="mut">${esc(p.no || 'No PO no')} · ${p.lines.length} item${p.lines.length === 1 ? '' : 's'}${poVal(p) ? ' · ' + inr(poVal(p)) : ''}${p.bill ? ' · bill ' + esc(p.bill) : ''}${poAmm(p) ? ' · bill from Ammana' : ''}${poStkSum(p)}</div></button>${f === 'billed' ? asgStrip(p) : ''}`).join('') || '<p class="mut">Nothing here.</p>'}</div>`;
   }
   const f = U.poF || 'confirm', q = (U.poQ || '').toLowerCase(), ch = U.poChip || '', srt = U.poSort || 'upd';
   const chipOk = (p) => !ch || (ch === 'amm' ? poAmm(p) : ch === 'ssl' ? !poAmm(p) : PO_KIND(p.cust) === ch);
@@ -831,7 +856,7 @@ function poView() {
       ${list.map((p) => `<div style="position:relative;display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-top:1px solid #EEF1F5;padding:10px 0">
         <button data-po="${esc(p.id)}" style="flex:1 1 300px;text-align:left;background:none;border:0;padding:0;color:var(--ink);font:inherit">
           <div><b>${esc(p.cust)}</b> ${f === 'all' ? `<span class="tag ${PO_ST[p.st][1]}">${PO_ST[p.st][0]}</span>` : ''}</div>
-          <div class="mut">${esc(p.no || 'No PO no')} · ${esc(p.by || p.src)} · ${p.lines.length} item${p.lines.length === 1 ? '' : 's'}${poVal(p) ? ' · ' + inr(poVal(p)) : ''}${p.bill ? ' · bill ' + esc(p.bill) : ''}${poAmm(p) ? ' · Ammana' : ''}</div></button>
+          <div class="mut">${esc(p.no || 'No PO no')} · ${esc(p.by || p.src)} · ${p.lines.length} item${p.lines.length === 1 ? '' : 's'}${poVal(p) ? ' · ' + inr(poVal(p)) : ''}${p.bill ? ' · bill ' + esc(p.bill) : ''}${poAmm(p) ? ' · Ammana' : ''}${poStkSum(p)}</div></button>
         <span style="min-width:110px">${poLeftTag(p, t) || '<span class="mut">' + (p.last ? dd(p.last) : 'No expiry date') + '</span>'}</span>
         <span style="display:flex;gap:6px">${p.st === 'confirm' ? `<button class="btn b-green" data-appr="${esc(p.id)}" style="min-height:40px">Approve</button>` : ''}<button class="btn b-plain" data-more="${esc(p.id)}" style="min-height:40px" aria-haspopup="menu">More ▾</button></span>
         ${U.poMenu === p.id ? poMenu(p) : ''}${f === 'billed' ? '<div style="flex-basis:100%">' + asgStrip(p) + '</div>' : ''}</div>`).join('') || '<p class="mut">No POs here.</p>'}</div>`;
@@ -852,9 +877,31 @@ document.addEventListener('click', (e) => {
   const im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = im.height; c.height = im.width; const g = c.getContext('2d'); g.translate(c.width / 2, c.height / 2); g.rotate(Math.PI / 2); g.drawImage(im, -im.width / 2, -im.height / 2); x.img = c.toDataURL('image/jpeg', 0.85).split(',')[1]; x.mime = 'image/jpeg'; render(); };
   im.src = 'data:' + (x.mime || 'image/jpeg') + ';base64,' + x.img;
 });
+/* 17 Dec 2026: stock next to the PO qty (owner request), as a coloured badge. l.stk = stock in pcs from the Link Database, l.bx = Busy boxes (Idori 1 box = 80 pcs).
+   Green = enough for 2 orders or more, amber = enough for this order only, red = short, grey = product not matched to a Busy item yet. */
+const STK_C = { ok: ['#E3F4E8', '#1E6B38'], low: ['#FFF1D6', '#7A4A00'], short: ['#FDE4E1', '#A32617'], none: ['#EEF1F5', '#5B6573'] };
+function poStkKind(l) { if (l.stk === undefined) return ''; if (l.stk === null) return 'none'; const q = +l.q || 0; return l.stk < q ? 'short' : l.stk < 2 * q ? 'low' : 'ok'; }
+function poStk(l) {
+  const k = poStkKind(l); if (!k) return '';
+  const [bg, fg] = STK_C[k], q = +l.q || 0;
+  const txt = k === 'none' ? 'Not matched' : (k === 'short' ? '✕ ' : k === 'low' ? '! ' : '✓ ') + Number(l.stk).toLocaleString('en-IN') + (l.bx != null ? ' (' + l.bx + ' box)' : '');
+  const sub = k === 'short' ? 'short ' + Number(Math.max(0, q - Math.max(0, l.stk))).toLocaleString('en-IN') : k === 'low' ? 'only this order' : '';
+  return '<span title="' + (k === 'none' ? 'Product not matched to a Busy item yet' : 'Stock in Main Store (pcs)') + '" style="display:inline-block;white-space:nowrap;border-radius:999px;padding:3px 10px;font-size:12.5px;font-weight:700;background:' + bg + ';color:' + fg + '">' + txt + '</span>' + (sub ? '<div style="color:' + fg + ';font-size:11px;font-weight:600;margin-top:2px">' + sub + '</div>' : '');
+}
+/** One badge per PO in the lists: all in stock / N short / N to match. */
+function poStkSum(p) {
+  const L = (p.lines || []).filter((l) => l && l.stk !== undefined); if (!L.length) return '';
+  const n = { ok: 0, low: 0, short: 0, none: 0 }; L.forEach((l) => { n[poStkKind(l)]++; });
+  const pill = (k, t) => '<span style="display:inline-block;border-radius:999px;padding:2px 9px;margin-left:6px;font-size:12px;font-weight:700;background:' + STK_C[k][0] + ';color:' + STK_C[k][1] + '">' + t + '</span>';
+  return (n.short ? pill('short', n.short + ' short') : '') + (n.none ? pill('none', n.none + ' to match') : '') + (!n.short && !n.none ? pill(n.low ? 'low' : 'ok', n.low ? 'In stock (just)' : 'All in stock') : '');
+}
 function poDetail() {
   const D = S.po, p = D.pos.find((x) => x.id === S.ui.poSel), t = D.today;
   if (!p) { S.ui.poSel = null; return poView(); }
+  if (p.lite) {   /* 17 Dec 2026: a closed PO sent as one line - fetch its items and history now */
+    if (!p.loading) { p.loading = 1; call('poOne', S.token, p.id).then((x) => { Object.assign(p, x, { lite: 0, loading: 0 }); render(); }).catch((e) => { p.loading = 0; fail(e); }); }
+    return `<button class="btn b-plain" id="poBackL" style="margin-bottom:10px">← POs</button><div class="card"><h2 style="margin:0 0 4px">${esc(p.cust)}</h2><p class="mut" style="margin:0">PO ${esc(p.no || p.id)} · ${p.nl || ''} items · ${inr(p.val || 0)}</p><p class="mut">Loading the items…</p></div>`;
+  }
   const ed = D.canEdit, A = [], dec = S.data.me.role === 'owner', stk = ['owner', 'office'].indexOf(S.data.me.role) >= 0;
   if (ed) {
     if (dec && (p.st === 'confirm' || p.st === 'hold')) A.push('<button class="btn b-green" data-act="confirm">Approve PO</button>');
@@ -880,7 +927,7 @@ function poDetail() {
       ${p.note ? `<p style="margin:6px 0;color:var(--amber);font-weight:600">${esc(p.note)}</p>` : ''}
       ${who ? `<p style="margin:6px 0;color:#1B4FB0;font-weight:600">${who}</p>` : ''}${p.st === 'part' ? '<p style="margin:6px 0;color:#1E6B3A;font-weight:600">Delivered in part – this PO is closed. Anything not supplied needs a fresh PO from the customer.</p>' : ''}${p.st === 'confirm' ? '<p style="margin:6px 0;color:#1B4FB0">From a staff photo: check the items against the photo, fix with "Edit details", then confirm.</p>' : ''}
       ${p.photo && !SK ? phBlock(p, false) : ''}
-      ${p.lines.length && p.lines[0].v != null ? (/items NOT verified/.test(p.note || '') ? '<p class="t-bad" style="margin:4px 0">⚠ Items read from the PO file but NOT verified against the PO total – check the PO file before use.</p>' : '<p class="t-ok" style="margin:4px 0">✓ Items read from the PO file and checked against the PO total.</p>') : ''}${poPhone() ? (p.lines.map((l) => `<div style="border:1px solid #DDE2EA;border-radius:12px;padding:10px 12px;margin-top:8px"><div style="font-weight:600;font-size:14px;line-height:1.35">${esc(l.p)}</div>${l.e ? `<div class="mut" style="font-size:11px">${esc(l.e)}</div>` : ''}<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:6px"><div><div class="mut" style="font-size:11px">Qty</div><b style="font-size:16px">${esc(l.q)}</b></div><div><div class="mut" style="font-size:11px">MRP</div><b>${l.m != null && l.m !== '' ? '₹' + esc(Number(l.m).toFixed(0)) : '–'}</b></div><div><div class="mut" style="font-size:11px">Rate</div>${l.r != null && l.r !== '' ? esc(Number(l.r).toFixed(2)) : '–'}</div><div><div class="mut" style="font-size:11px">Value</div>${l.v != null && l.v !== '' ? esc(Math.round(l.v).toLocaleString('en-IN')) : '–'}</div></div></div>`).join('') || '<p class="mut">No items typed yet – see the photo.</p>') : ''}<div class="scroll" style="${poPhone() ? 'display:none' : ''}"><table><thead><tr><th>Product</th><th class="n">Qty</th>${p.lines.some((l) => l.m != null || l.v != null) ? '<th class="n">MRP</th>' : ''}${p.lines.some((l) => l.v != null) ? '<th class="n">Rate</th><th class="n">Value</th>' : ''}</tr></thead><tbody>${p.lines.map((l) => `<tr><td>${esc(l.p)}${l.e ? '<div class="mut">' + esc(l.e) + '</div>' : ''}</td><td class="n">${esc(l.q)}</td>${p.lines.some((x) => x.m != null || x.v != null) ? `<td class="n">${l.m != null ? esc(Number(l.m).toFixed(2)) : '<span class="mut" title="MRP not printed on this PO">–</span>'}</td>` : ''}${p.lines.some((x) => x.v != null) ? `<td class="n">${l.r != null ? esc(Number(l.r).toFixed(2)) : ''}</td><td class="n">${l.v != null ? esc(Math.round(l.v).toLocaleString('en-IN')) : ''}</td>` : ''}</tr>`).join('') || '<tr><td colspan="2" class="mut">No items typed yet – see the photo.</td></tr>'}</tbody></table></div></div>
+      ${p.lines.length && p.lines[0].v != null ? (/items NOT verified/.test(p.note || '') ? '<p class="t-bad" style="margin:4px 0">⚠ Items read from the PO file but NOT verified against the PO total – check the PO file before use.</p>' : '<p class="t-ok" style="margin:4px 0">✓ Items read from the PO file and checked against the PO total.</p>') : ''}${poPhone() ? (p.lines.map((l) => `<div style="border:1px solid #DDE2EA;border-radius:12px;padding:10px 12px;margin-top:8px"><div style="font-weight:600;font-size:14px;line-height:1.35">${esc(l.p)}</div>${l.e ? `<div class="mut" style="font-size:11px">${esc(l.e)}</div>` : ''}<div style="display:grid;grid-template-columns:repeat(${l.stk !== undefined ? 5 : 4},1fr);gap:6px;margin-top:6px"><div><div class="mut" style="font-size:11px">Qty</div><b style="font-size:16px">${esc(l.q)}</b></div>${l.stk !== undefined ? '<div><div class="mut" style="font-size:11px">Stock</div>' + poStk(l) + '</div>' : ''}<div><div class="mut" style="font-size:11px">MRP</div><b>${l.m != null && l.m !== '' ? '₹' + esc(Number(l.m).toFixed(0)) : '–'}</b></div><div><div class="mut" style="font-size:11px">Rate</div>${l.r != null && l.r !== '' ? esc(Number(l.r).toFixed(2)) : '–'}</div><div><div class="mut" style="font-size:11px">Value</div>${l.v != null && l.v !== '' ? esc(Math.round(l.v).toLocaleString('en-IN')) : '–'}</div></div></div>`).join('') || '<p class="mut">No items typed yet – see the photo.</p>') : ''}<div class="scroll" style="${poPhone() ? 'display:none' : ''}"><table><thead><tr><th>Product</th><th class="n">Qty</th>${p.lines.some((l) => l.stk !== undefined) ? '<th class="n">Stock</th>' : ''}${p.lines.some((l) => l.m != null || l.v != null) ? '<th class="n">MRP</th>' : ''}${p.lines.some((l) => l.v != null) ? '<th class="n">Rate</th><th class="n">Value</th>' : ''}</tr></thead><tbody>${p.lines.map((l) => `<tr><td>${esc(l.p)}${l.e ? '<div class="mut">' + esc(l.e) + '</div>' : ''}</td><td class="n">${esc(l.q)}</td>${p.lines.some((x) => x.stk !== undefined) ? '<td class="n">' + poStk(l) + '</td>' : ''}${p.lines.some((x) => x.m != null || x.v != null) ? `<td class="n">${l.m != null ? esc(Number(l.m).toFixed(2)) : '<span class="mut" title="MRP not printed on this PO">–</span>'}</td>` : ''}${p.lines.some((x) => x.v != null) ? `<td class="n">${l.r != null ? esc(Number(l.r).toFixed(2)) : ''}</td><td class="n">${l.v != null ? esc(Math.round(l.v).toLocaleString('en-IN')) : ''}</td>` : ''}</tr>`).join('') || '<tr><td colspan="2" class="mut">No items typed yet – see the photo.</td></tr>'}</tbody></table></div></div>
     ${stockCard}<div class="card"><h2>Track</h2>${p.log.map(([w, when]) => `<div style="padding:6px 0;border-bottom:1px solid #EEF1F5"><b style="font-size:14px">${esc(w)}</b><div class="mut">${esc(when)}</div></div>`).join('')}</div>
     ${A.length ? `<div class="card"><h2>Update</h2><div class="row" style="gap:8px;justify-content:flex-start">${A.join('')}</div></div>` : ''}`;
 }
@@ -951,6 +998,7 @@ bind.pos = () => {
   }
   document.querySelectorAll('[data-pof]').forEach((b) => (b.onclick = () => { U.poF = b.dataset.pof; U.poMenu = null; render(); }));
   document.querySelectorAll('[data-po]').forEach((b) => (b.onclick = () => { U.poSel = b.dataset.po; U.poMenu = null; render(); window.scrollTo(0, 0); }));
+  if ($('#poBackL')) $('#poBackL').onclick = () => { U.poSel = null; render(); };
   if ($('#poQ')) $('#poQ').onchange = (e) => { U.poQ = e.target.value; render(); };
   if ($('#poSort')) $('#poSort').onchange = (e) => { U.poSort = e.target.value; render(); };
   document.querySelectorAll('[data-chip]').forEach((b) => (b.onclick = () => { U.poChip = b.dataset.chip; render(); }));
@@ -1018,7 +1066,7 @@ function asgStrip(p) {
   const A = (S.po && S.po.assign) || {}, b = poBills(p), a = b.map((x) => A[x]).find(Boolean);
   let txt = '<span class="mut">Not assigned yet</span>', tag = '';
   if (a) {
-    txt = `<b style="font-size:13px">${esc(a.mode)}${a.mode === 'Transporter' ? ' · ' + esc(a.transporter) : ' · ' + esc(a.people.join(' + '))}</b> <span class="mut">by ${esc(a.by)}, ${esc(a.atTxt)}</span>`;
+    txt = `<b style="font-size:13px">${esc(a.mode)}${a.mode === 'Transporter' ? ' · ' + esc(a.transporter) + (a.cases ? ' · ' + esc(a.cases) + ' cases' : '') + (a.cost !== '' && a.cost != null ? ' · ' + inr(a.cost) : '') : ' · ' + esc(a.people.join(' + '))}</b> <span class="mut">by ${esc(a.by)}, ${esc(a.atTxt)}</span>`;
     if (a.done.length) tag = `<span class="tag t-ok">Delivered by ${esc(a.done.map((d) => d.staff).join(' + '))}</span> ${a.photoBy ? `<span class="tag t-ok">📷 Uploaded by ${esc(a.photoBy)}</span>` : '<span class="tag t-warn">📷 photo not uploaded yet</span>'}${a.ret ? ` <span class="tag t-warn">Return: ${esc(a.ret)}${a.retVal ? ' ' + inr(a.retVal) : ''}</span>` : ''}`;
     else if (/^Not delivered/.test(a.status)) tag = `<span class="tag t-bad">${esc(a.status)} · ${esc(a.statusBy)}, ${esc(a.statusAt)}</span>`;
     else tag = '<span class="tag t-blue">On the way</span>';
@@ -1036,7 +1084,9 @@ function assignView() {
     <div class="card" style="max-width:560px"><h2 style="margin-bottom:4px">Assign · ${esc(p.cust)}</h2><p class="mut" style="margin:0 0 10px">Bill ${esc(poBills(p).join(', '))}${poVal(p) ? ' · ' + inr(poVal(p)) : ''}${p.appt ? ' · deliver ' + dd(p.appt) : ''}</p>
     <label class="f" style="font-size:14px;color:var(--ink)">How will it go?</label>
     <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">${MODES.map((m) => btn(F.mode === m, `data-mode="${m}"`, m)).join('')}</div>
-    ${F.mode === 'Transporter' ? `<label class="f" for="asgTr" style="font-size:14px;color:var(--ink)">Transporter</label><select id="asgTr" style="width:100%;min-height:48px"><option value="">Pick…</option>${(S.po.transporters || []).map((t) => `<option ${F.tr === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>`
+    ${F.mode === 'Transporter' ? `<label class="f" for="asgTr" style="font-size:14px;color:var(--ink)">Transporter</label><select id="asgTr" style="width:100%;min-height:48px"><option value="">Pick…</option>${(S.po.transporters || []).map((t) => `<option ${F.tr === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>
+      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px"><div><label class="f" for="asgCases" style="font-size:14px;color:var(--ink)">No. of cases</label><input id="asgCases" type="number" inputmode="numeric" min="1" step="1" value="${esc(F.cases)}" style="width:100%;min-height:48px"></div>
+      <div><label class="f" for="asgCost" style="font-size:14px;color:var(--ink)">Delivery cost (₹)</label><input id="asgCost" type="number" inputmode="decimal" min="0" step="1" value="${esc(F.cost)}" style="width:100%;min-height:48px"></div></div>${F.guess ? `<p class="mut" style="margin:6px 0 0">Filled in from the last transporter delivery to ${esc(F.guess)} – change if different.</p>` : ''}`
       : F.mode ? `<label class="f" style="font-size:14px;color:var(--ink);margin-bottom:0">Who goes?</label><p class="mut" style="margin:0 0 8px">Pick 1 or 2 people. Tap a name again to remove.</p>
       <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">${crew.map((n) => btn(F.people.indexOf(n) >= 0, `data-who="${esc(n)}"`, n)).join('') || '<p class="mut">No delivery staff in the Staff tab.</p>'}</div>
       <p style="margin:8px 0 0;font-weight:600;color:${two ? 'var(--green)' : 'var(--mut)'}">${two ? two + ' selected: ' + esc(F.people.join(' + ')) : 'Nobody picked yet'}</p>` : ''}
@@ -1045,7 +1095,7 @@ function assignView() {
     <button class="btn b-green full" id="asgSave" style="min-height:52px;font-size:16px">Assign</button></div>`;
 }
 function bindAssign() {
-  const U = S.ui, F = U.asg, keep = () => { if ($('#asgNote')) F.note = $('#asgNote').value; if ($('#asgTr')) F.tr = $('#asgTr').value; };
+  const U = S.ui, F = U.asg, keep = () => { if ($('#asgNote')) F.note = $('#asgNote').value; if ($('#asgTr')) F.tr = $('#asgTr').value; if ($('#asgCases')) F.cases = $('#asgCases').value; if ($('#asgCost')) F.cost = $('#asgCost').value; };
   $('#asgBack').onclick = () => { U.asg = null; render(); };
   document.querySelectorAll('[data-mode]').forEach((b) => (b.onclick = () => { keep(); F.mode = b.dataset.mode; render(); }));
   document.querySelectorAll('[data-who]').forEach((b) => (b.onclick = () => {
@@ -1057,14 +1107,26 @@ function bindAssign() {
     keep(); const p = S.po.pos.find((x) => x.id === F.id);
     if (!F.mode) return toast('Pick how it will go', true);
     if (F.mode === 'Transporter' ? !F.tr : !F.people.length) return toast(F.mode === 'Transporter' ? 'Pick the transporter' : 'Pick who goes', true);
+    if (F.mode === 'Transporter' && !(+F.cases > 0)) return toast('Type the no. of cases', true);
+    if (F.mode === 'Transporter' && (F.cost === '' || F.cost == null || +F.cost < 0)) return toast('Type the delivery cost', true);
     $('#asgSave').disabled = true;
-    try { S.po.assign = await call('saveAssign', S.token, { bills: poBills(p), po: p.id, party: p.cust, mode: F.mode, people: F.mode === 'Transporter' ? [] : F.people, transporter: F.tr || '', note: F.note || '', value: poVal(p) });
+    try { S.po.assign = await call('saveAssign', S.token, { bills: poBills(p), po: p.id, party: p.cust, mode: F.mode, people: F.mode === 'Transporter' ? [] : F.people, transporter: F.tr || '', cases: F.mode === 'Transporter' ? F.cases : '', cost: F.mode === 'Transporter' ? F.cost : '', note: F.note || '', value: poVal(p) });
       U.asg = null; toast(F.mode === 'Transporter' ? 'Saved – going by ' + F.tr : 'Assigned to ' + F.people.join(' and ')); render(); } catch (e) { fail(e); $('#asgSave').disabled = false; }
   };
 }
 function openAssign(id) {
   const p = S.po.pos.find((x) => x.id === id), A = S.po.assign || {}, a = poBills(p).map((x) => A[x]).find(Boolean);
-  S.ui.asg = { id, mode: a ? a.mode : '', people: a ? a.people.slice() : [], tr: a ? a.transporter : '', note: a ? a.note : '' }; S.ui.poMenu = null; render(); window.scrollTo(0, 0);
+  const g = a && a.cost !== '' && a.cost != null ? null : trGuess(p.cust);   /* 17 Dec 2026: cases + cost, filled in from the last transporter delivery to that area */
+  S.ui.asg = { id, mode: a ? a.mode : '', people: a ? a.people.slice() : [], tr: a && a.transporter ? a.transporter : (g ? g.tr : ''), note: a ? a.note : '',
+    cases: a && a.cases !== '' && a.cases != null ? a.cases : (g ? g.cases : ''), cost: a && a.cost !== '' && a.cost != null ? a.cost : (g ? g.cost : ''), guess: g ? g.party : '' }; S.ui.poMenu = null; render(); window.scrollTo(0, 0);
+}
+/* 17 Dec 2026: last transporter delivery to the same shop / area (Portal transporter list). DMart and Avenue Supermarts are the same; the area word decides. */
+function trGuess(cust) {
+  const L = S.po.trLast || [], skip = /^(dmart|avenue|supermarts?|super|marts?|retail|private|limited|chennai|tamil|nadu|store|stores|hyper|market|nagar|check|the|new|pvt|ltd)$/i;
+  const words = String(cust || '').toLowerCase().replace(/[()]/g, ' ').split(/[^a-z]+/).filter((w) => w.length >= 4 && !skip.test(w));
+  if (!words.length) return null;
+  const hit = L.find((r) => { const p = String(r[0]).toLowerCase(); return words.some((w) => p.indexOf(w) >= 0); });
+  return hit ? { party: hit[0], cases: hit[1], cost: hit[2], tr: hit[3] } : null;
 }
 
 /* ---------------- delivery person: My bills ---------------- */
