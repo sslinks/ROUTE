@@ -950,13 +950,16 @@ function poView() {
   const t = D.today;
   if (!own) {
     const f = OFF_STEPS.some((x) => x[0] === U.poF) ? U.poF : 'open', step = OFF_STEPS.find((x) => x[0] === f);
-    const list = D.pos.filter((p) => poIn(p, f, t)).sort(f === 'done' ? poSortFn('upd') : poSortFn('exp'));
-    return `<div class="grid" style="grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px">${OFF_STEPS.map(([k, l]) => { const n = D.pos.filter((p) => poIn(p, k, t)).length, on = f === k;
+    const q = (U.poQ || '').trim().toLowerCase(), hit = (p) => !q || (p.cust + ' ' + (p.no || '') + ' ' + (p.bill || '') + ' ' + p.lines.map((l) => l.p).join(' ')).toLowerCase().indexOf(q) >= 0;   /* 19 Dec 2026: search for Saravanan */
+    const list = D.pos.filter((p) => poIn(p, f, t) && hit(p)).sort(f === 'done' ? poSortFn('upd') : poSortFn('exp'));
+    return `<div class="grid" style="grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px">${OFF_STEPS.map(([k, l]) => { const n = D.pos.filter((p) => poIn(p, k, t) && hit(p)).length, on = f === k;
         return `<button data-pof="${k}" style="min-height:64px;border-radius:8px;border:${on ? '0' : '1px solid var(--line)'};background:${on ? 'var(--navy)' : '#fff'};color:${on ? '#fff' : 'var(--ink)'};padding:8px 6px"><div style="font-size:22px;font-weight:700">${n}</div><div style="font-size:13px">${l}</div></button>`; }).join('')}</div>
+      <div style="position:relative;margin-bottom:12px"><input id="poQ" type="search" value="${esc(U.poQ || '')}" placeholder="🔍 Search shop, PO no, bill no or item" aria-label="Search POs" autocomplete="off" style="width:100%;min-height:48px;border-radius:10px;font-size:16px"></div>
+      ${q ? `<p class="mut" style="margin:-4px 0 10px">Showing POs that match "${esc(U.poQ.trim())}". The numbers on the boxes above count only matches. <button class="link" id="poQx">Clear search</button></p>` : ''}
       <div class="card"><p class="mut" style="margin:0 0 6px">${step[2]}</p>
       ${list.map((p) => `<button data-po="${esc(p.id)}" style="display:block;width:100%;text-align:left;background:#fff;border:1px solid ${p.last && poLeft(p, t) !== null && poLeft(p, t) <= 0 && poPending(p) ? '#D9A39C' : 'var(--line)'};border-radius:8px;padding:12px;margin-top:8px;color:var(--ink);font:inherit">
         <div class="row"><b style="font-size:15px">${esc(p.cust)}</b>${poLeftTag(p, t) || `<span class="tag ${PO_ST[p.st][1]}">${PO_ST[p.st][0]}</span>`}</div>
-        <div class="mut">${esc(p.no || 'No PO no')} · ${p.lines.length} item${p.lines.length === 1 ? '' : 's'}${poVal(p) ? ' · ' + inr(poVal(p)) : ''}${p.bill ? ' · bill ' + esc(p.bill) : ''}${poAmm(p) ? ' · bill from Ammana' : ''}${poStkSum(p)}</div></button>${f === 'billed' ? asgStrip(p) : ''}`).join('') || '<p class="mut">Nothing here.</p>'}</div>`;
+        <div class="mut">${esc(p.no || 'No PO no')} · ${p.lines.length} item${p.lines.length === 1 ? '' : 's'}${poVal(p) ? ' · ' + inr(poVal(p)) : ''}${p.bill ? ' · bill ' + esc(p.bill) : ''}${poAmm(p) ? ' · bill from Ammana' : ''}${poStkSum(p)}</div></button>${f === 'billed' ? asgStrip(p) : ''}`).join('') || (q ? '<p class="mut">No PO here matches your search. Try another box above.</p>' : '<p class="mut">Nothing here.</p>')}</div>`;
   }
   const f = U.poF || 'confirm', q = (U.poQ || '').toLowerCase(), ch = U.poChip || '', srt = U.poSort || 'upd';
   const chipOk = (p) => !ch || (ch === 'amm' ? poAmm(p) : ch === 'ssl' ? !poAmm(p) : PO_KIND(p.cust) === ch);
@@ -1121,7 +1124,8 @@ bind.pos = () => {
   document.querySelectorAll('[data-pof]').forEach((b) => (b.onclick = () => { U.poF = b.dataset.pof; U.poMenu = null; render(); }));
   document.querySelectorAll('[data-po]').forEach((b) => (b.onclick = () => { U.poSel = b.dataset.po; U.poMenu = null; render(); window.scrollTo(0, 0); }));
   if ($('#poBackL')) $('#poBackL').onclick = () => { U.poSel = null; render(); };
-  if ($('#poQ')) $('#poQ').onchange = (e) => { U.poQ = e.target.value; render(); };
+  if ($('#poQ')) $('#poQ').oninput = (e) => { U.poQ = e.target.value; const pos = e.target.selectionStart; render(); const i = $('#poQ'); if (i) { i.focus(); try { i.setSelectionRange(pos, pos); } catch (x) {} } };   /* 19 Dec 2026: filters as you type */
+  if ($('#poQx')) $('#poQx').onclick = () => { U.poQ = ''; render(); };
   if ($('#poSort')) $('#poSort').onchange = (e) => { U.poSort = e.target.value; render(); };
   document.querySelectorAll('[data-chip]').forEach((b) => (b.onclick = () => { U.poChip = b.dataset.chip; render(); }));
   document.querySelectorAll('[data-more]').forEach((b) => (b.onclick = () => { U.poMenu = U.poMenu === b.dataset.more ? null : b.dataset.more; render(); }));
@@ -1183,15 +1187,19 @@ setInterval(() => { if (S.data && S.data.me.role === 'delivery' && !S.ui.dv && d
 
 /* ---------------- Saravanan / owner: assign each bill ---------------- */
 const MODES = ['Van', 'Bike', 'Van + Bike', 'Transporter'];
+/* 19 Dec 2026: delivery date (Saravanan can assign days before) */
+const isoDay = (k) => { const d = new Date(Date.now() + 330 * 60000 + (k || 0) * 864e5); return d.toISOString().slice(0, 10); };
+const dayLbl = (iso) => { if (!iso) return ''; if (iso === isoDay(0)) return 'Today'; if (iso === isoDay(1)) return 'Tomorrow'; const d = new Date(iso + 'T12:00:00Z'); return ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getUTCDay()] + ' ' + d.getUTCDate() + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getUTCMonth()]; };
+const delTxt = (iso) => { const l = dayLbl(iso); return l === 'Today' || l === 'Tomorrow' ? l.toLowerCase() : 'on ' + l; };
 const poBills = (p) => String(p.bill || '').split(/[,\s]+/).filter(String);
 function asgStrip(p) {
   const A = (S.po && S.po.assign) || {}, b = poBills(p), a = b.map((x) => A[x]).find(Boolean);
   let txt = '<span class="mut">Not assigned yet</span>', tag = '';
   if (a) {
-    txt = `<b style="font-size:13px">${esc(a.mode)}${a.mode === 'Transporter' ? ' · ' + esc(a.transporter) + (a.cases ? ' · ' + esc(a.cases) + ' cases' : '') + (a.cost !== '' && a.cost != null ? ' · ' + inr(a.cost) : '') : ' · ' + esc(a.people.join(' + '))}</b> <span class="mut">by ${esc(a.by)}, ${esc(a.atTxt)}</span>`;
+    txt = `<b style="font-size:13px">${esc(a.mode)}${a.mode === 'Transporter' ? ' · ' + esc(a.transporter) + (a.cases ? ' · ' + esc(a.cases) + ' cases' : '') + (a.cost !== '' && a.cost != null ? ' · ' + inr(a.cost) : '') : ' · ' + esc(a.people.join(' + '))}</b> <span class="mut">by ${esc(a.by)}, ${esc(a.atTxt)}</span>${a.on && !a.done.length ? ` <b style="font-size:13px;color:#1B4FB0">· Deliver ${esc(delTxt(a.on))}</b>` : ''}`;
     if (a.done.length) tag = `<span class="tag t-ok">Delivered by ${esc(a.done.map((d) => d.staff).join(' + '))}</span> ${a.photoBy ? `<span class="tag t-ok">📷 Uploaded by ${esc(a.photoBy)}</span>` : '<span class="tag t-warn">📷 photo not uploaded yet</span>'}${a.ret ? ` <span class="tag t-warn">Return: ${esc(a.ret)}${a.retVal ? ' ' + inr(a.retVal) : ''}</span>` : ''}`;
     else if (/^Not delivered/.test(a.status)) tag = `<span class="tag t-bad">${esc(a.status)} · ${esc(a.statusBy)}, ${esc(a.statusAt)}</span>`;
-    else tag = '<span class="tag t-blue">On the way</span>';
+    else tag = a.on && a.on > isoDay(0) ? `<span class="tag t-warn">Planned for ${esc(dayLbl(a.on))}</span>` : '<span class="tag t-blue">On the way</span>';
   }
   return `<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:#F6F8FB;border:1px solid #E1E6ED;border-top:0;border-radius:0 0 8px 8px;padding:8px 12px;margin-top:-4px">
     <div style="flex:1 1 200px">${txt}${tag ? '<div style="margin-top:4px">' + tag + '</div>' : ''}</div>
@@ -1212,14 +1220,20 @@ function assignView() {
       : F.mode ? `<label class="f" style="font-size:14px;color:var(--ink);margin-bottom:0">Who goes?</label><p class="mut" style="margin:0 0 8px">Pick 1 or 2 people. Tap a name again to remove.</p>
       <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">${crew.map((n) => btn(F.people.indexOf(n) >= 0, `data-who="${esc(n)}"`, n)).join('') || '<p class="mut">No delivery staff in the Staff tab.</p>'}</div>
       <p style="margin:8px 0 0;font-weight:600;color:${two ? 'var(--green)' : 'var(--mut)'}">${two ? two + ' selected: ' + esc(F.people.join(' + ')) : 'Nobody picked yet'}</p>` : ''}
+    <label class="f" style="font-size:14px;color:var(--ink)">Delivery date</label>
+    <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">${[0, 1, 2].map((k) => btn(F.date === isoDay(k), `data-dday="${isoDay(k)}"`, dayLbl(isoDay(k)))).join('')}</div>
+    <div style="display:flex;gap:8px;align-items:center;margin-top:8px"><span class="mut" style="white-space:nowrap">Other date:</span><input id="asgDate" type="date" min="${isoDay(0)}" value="${esc(F.date)}" style="flex:1;min-height:44px"></div>
+    <p style="margin:6px 0 0;font-weight:600;color:#1B4FB0">Deliver ${esc(delTxt(F.date))}${F.date > isoDay(0) ? '. Until then it shows under "Coming days" on their phone.' : ''}</p>
     <label class="f" for="asgNote" style="font-size:14px;color:var(--ink)">Note for the delivery person (optional)</label><input id="asgNote" type="text" value="${esc(F.note || '')}" placeholder="e.g. Appointment 4 pm, gate 2" style="width:100%;min-height:48px">
     <p class="mut" style="margin:10px 0">You can change this later from To deliver.${F.people.length && F.mode !== 'Transporter' ? ' ' + esc(F.people.join(' and ')) + (two > 1 ? ' both see' : ' sees') + ' this bill on the phone.' : ''}</p>
     <button class="btn b-green full" id="asgSave" style="min-height:52px;font-size:16px">Assign</button></div>`;
 }
 function bindAssign() {
-  const U = S.ui, F = U.asg, keep = () => { if ($('#asgNote')) F.note = $('#asgNote').value; if ($('#asgTr')) F.tr = $('#asgTr').value; if ($('#asgCases')) F.cases = $('#asgCases').value; if ($('#asgCost')) F.cost = $('#asgCost').value; };
+  const U = S.ui, F = U.asg, keep = () => { if ($('#asgNote')) F.note = $('#asgNote').value; if ($('#asgTr')) F.tr = $('#asgTr').value; if ($('#asgCases')) F.cases = $('#asgCases').value; if ($('#asgCost')) F.cost = $('#asgCost').value; if ($('#asgDate') && $('#asgDate').value) F.date = $('#asgDate').value; };
   $('#asgBack').onclick = () => { U.asg = null; render(); };
   document.querySelectorAll('[data-mode]').forEach((b) => (b.onclick = () => { keep(); F.mode = b.dataset.mode; render(); }));
+  document.querySelectorAll('[data-dday]').forEach((b) => (b.onclick = () => { keep(); F.date = b.dataset.dday; render(); }));
+  if ($('#asgDate')) $('#asgDate').onchange = () => { keep(); render(); };
   document.querySelectorAll('[data-who]').forEach((b) => (b.onclick = () => {
     keep(); const n = b.dataset.who, i = F.people.indexOf(n);
     if (i >= 0) F.people.splice(i, 1); else if (F.people.length >= 2) return toast('Only 2 people. Tap a name again to remove it first.', true); else F.people.push(n);
@@ -1231,16 +1245,17 @@ function bindAssign() {
     if (F.mode === 'Transporter' ? !F.tr : !F.people.length) return toast(F.mode === 'Transporter' ? 'Pick the transporter' : 'Pick who goes', true);
     if (F.mode === 'Transporter' && !(+F.cases > 0)) return toast('Type the no. of cases', true);
     if (F.mode === 'Transporter' && (F.cost === '' || F.cost == null || +F.cost < 0)) return toast('Type the delivery cost', true);
+    if (!F.date || F.date < isoDay(0)) return toast('Pick today or a later date', true);
     $('#asgSave').disabled = true;
-    try { S.po.assign = await call('saveAssign', S.token, { bills: poBills(p), po: p.id, party: p.cust, mode: F.mode, people: F.mode === 'Transporter' ? [] : F.people, transporter: F.tr || '', cases: F.mode === 'Transporter' ? F.cases : '', cost: F.mode === 'Transporter' ? F.cost : '', note: F.note || '', value: poVal(p) });
-      U.asg = null; toast(F.mode === 'Transporter' ? 'Saved – going by ' + F.tr : 'Assigned to ' + F.people.join(' and ')); render(); } catch (e) { fail(e); $('#asgSave').disabled = false; }
+    try { S.po.assign = await call('saveAssign', S.token, { bills: poBills(p), po: p.id, party: p.cust, mode: F.mode, people: F.mode === 'Transporter' ? [] : F.people, transporter: F.tr || '', cases: F.mode === 'Transporter' ? F.cases : '', cost: F.mode === 'Transporter' ? F.cost : '', note: F.note || '', value: poVal(p), date: F.date });
+      U.asg = null; toast((F.mode === 'Transporter' ? 'Saved – going by ' + F.tr : 'Assigned to ' + F.people.join(' and ')) + ' · deliver ' + delTxt(F.date)); render(); } catch (e) { fail(e); $('#asgSave').disabled = false; }
   };
 }
 function openAssign(id) {
   const p = S.po.pos.find((x) => x.id === id), A = S.po.assign || {}, a = poBills(p).map((x) => A[x]).find(Boolean);
   const g = a && a.cost !== '' && a.cost != null ? null : trGuess(p.cust);   /* 17 Dec 2026: cases + cost, filled in from the last transporter delivery to that area */
   S.ui.asg = { id, mode: a ? a.mode : '', people: a ? a.people.slice() : [], tr: a && a.transporter ? a.transporter : (g ? g.tr : ''), note: a ? a.note : '',
-    cases: a && a.cases !== '' && a.cases != null ? a.cases : (g ? g.cases : ''), cost: a && a.cost !== '' && a.cost != null ? a.cost : (g ? g.cost : ''), guess: g ? g.party : '' }; S.ui.poMenu = null; render(); window.scrollTo(0, 0);
+    cases: a && a.cases !== '' && a.cases != null ? a.cases : (g ? g.cases : ''), cost: a && a.cost !== '' && a.cost != null ? a.cost : (g ? g.cost : ''), guess: g ? g.party : '', date: a && a.on && a.on > isoDay(0) ? a.on : isoDay(0) }; S.ui.poMenu = null; render(); window.scrollTo(0, 0);
 }
 /* 17 Dec 2026: last transporter delivery to the same shop / area (Portal transporter list). DMart and Avenue Supermarts are the same; the area word decides. */
 function trGuess(cust) {
@@ -1258,7 +1273,8 @@ function seenKey() { return 'route_seen|' + S.data.me.name; }
 function mineView() {
   const U = S.ui, L = (S.data.mine || []).map((b) => { const q = qFor(b.bill), qd = q.find((x) => x.kind === 'done' || x.kind === 'not'); return Object.assign({}, b, qd ? { local: qd.kind, mineDone: qd.kind === 'done' || b.mineDone } : {}, { qn: q.length, qerr: (q.find((x) => x.err) || {}).err || '' }); });
   if (U.dv) { const b = L.find((x) => x.bill === U.dv.bill); if (b) return dvView(b); U.dv = null; }
-  const open = L.filter((b) => !b.mineDone && b.local !== 'not' && !/^Not delivered/.test(b.status)), done = L.filter((b) => !open.includes(b));
+  const later = L.filter((b) => b.later && !b.mineDone && !b.local).sort((x, y) => (x.on < y.on ? -1 : x.on > y.on ? 1 : 0));   /* 19 Dec 2026: assigned for a coming day */
+  const open = L.filter((b) => !later.includes(b) && !b.mineDone && b.local !== 'not' && !/^Not delivered/.test(b.status)), done = L.filter((b) => !open.includes(b) && !later.includes(b));
   let seen = 0; try { seen = +localStorage.getItem(seenKey()) || 0; } catch (e) {}
   const fresh = open.filter((b) => b.at > seen);
   if (fresh.length) { try { localStorage.setItem(seenKey(), String(Math.max(...L.map((b) => b.at)))); } catch (e) {} if (seen && navigator.vibrate) try { navigator.vibrate([200, 100, 200]); } catch (e) {} }
@@ -1311,6 +1327,7 @@ function mineView() {
     ${fresh.length && seen ? `<div style="background:#EAF2FB;border:1px solid #9DBEE6;border-radius:12px;padding:10px 12px;color:#174A94;margin-bottom:12px"><b>New bill${fresh.length > 1 ? 's' : ''} from ${esc(fresh[0].by)}</b> · ${fresh.map((b) => esc(b.party)).join(', ')}</div>` : ''}
     ${shops.length ? fmap(pts, home, kind, 'Godown', true) : ''}
     ${shops.map(shopCard).join('') || `<div class="fcard" style="cursor:default"><b>No bills for you right now.</b><p class="mut">When Saravanan assigns a bill to you, it shows here. Tap Refresh to check.</p></div>`}
+    ${later.length ? '<h2 style="margin-top:18px">Coming days</h2><p class="mut" style="margin:-4px 0 8px">Planned by Saravanan. Each bill moves to the top list on its delivery day.</p>' + later.map((b) => `<div class="card" style="border-radius:12px;padding:12px 14px;background:#F8FAFC"><div class="row"><b>${esc(b.party)}</b><span class="tag t-warn">${esc(dayLbl(b.on))}</span></div><div class="mut">${esc(b.bill)}${b.value ? ' · ' + inr(b.value) : ''}${b.partner ? ' · with ' + esc(b.partner) : ''}</div>${b.note ? `<div style="background:#FFF6DE;border-radius:8px;padding:6px 10px;font-size:13px;color:#6B4A00;margin-top:6px">Note from ${esc(b.by)}: ${esc(b.note)}</div>` : ''}</div>`).join('') : ''}
     ${done.length ? '<h2 style="margin-top:18px">Done</h2>' + done.map(doneRow).join('') : ''}</div>`;
 }
 bind.mine = () => {
