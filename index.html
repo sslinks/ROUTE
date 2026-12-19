@@ -1187,6 +1187,8 @@ setInterval(() => { if (S.data && S.data.me.role === 'delivery' && !S.ui.dv && d
 
 /* ---------------- Saravanan / owner: assign each bill ---------------- */
 const MODES = ['Van', 'Bike', 'Van + Bike', 'Transporter'];
+/* 19 Dec 2026 (owner): Kanniappan drives the van - picked by default; with the van up to 3 people */
+const VAN_DRIVER = 'kanniappan', maxPeople = (m) => (/Van/.test(m || '') ? 3 : 2), andJoin = (a) => (a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a.join(''));
 /* 19 Dec 2026: delivery date (Saravanan can assign days before) */
 const isoDay = (k) => { const d = new Date(Date.now() + 330 * 60000 + (k || 0) * 864e5); return d.toISOString().slice(0, 10); };
 const dayLbl = (iso) => { if (!iso) return ''; if (iso === isoDay(0)) return 'Today'; if (iso === isoDay(1)) return 'Tomorrow'; const d = new Date(iso + 'T12:00:00Z'); return ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getUTCDay()] + ' ' + d.getUTCDate() + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getUTCMonth()]; };
@@ -1217,7 +1219,7 @@ function assignView() {
     ${F.mode === 'Transporter' ? `<label class="f" for="asgTr" style="font-size:14px;color:var(--ink)">Transporter</label><select id="asgTr" style="width:100%;min-height:48px"><option value="">Pick…</option>${(S.po.transporters || []).map((t) => `<option ${F.tr === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>
       <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px"><div><label class="f" for="asgCases" style="font-size:14px;color:var(--ink)">No. of cases</label><input id="asgCases" type="number" inputmode="numeric" min="1" step="1" value="${esc(F.cases)}" style="width:100%;min-height:48px"></div>
       <div><label class="f" for="asgCost" style="font-size:14px;color:var(--ink)">Delivery cost (₹)</label><input id="asgCost" type="number" inputmode="decimal" min="0" step="1" value="${esc(F.cost)}" style="width:100%;min-height:48px"></div></div>${F.guess ? `<p class="mut" style="margin:6px 0 0">Filled in from the last transporter delivery to ${esc(F.guess)} – change if different.</p>` : ''}`
-      : F.mode ? `<label class="f" style="font-size:14px;color:var(--ink);margin-bottom:0">Who goes?</label><p class="mut" style="margin:0 0 8px">Pick 1 or 2 people. Tap a name again to remove.</p>
+      : F.mode ? `<label class="f" style="font-size:14px;color:var(--ink);margin-bottom:0">Who goes?</label><p class="mut" style="margin:0 0 8px">${/Van/.test(F.mode) ? 'Kanniappan (driver) is picked. Add up to 2 more.' : 'Pick 1 or 2 people.'} Tap a name again to remove.</p>
       <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">${crew.map((n) => btn(F.people.indexOf(n) >= 0, `data-who="${esc(n)}"`, n)).join('') || '<p class="mut">No delivery staff in the Staff tab.</p>'}</div>
       <p style="margin:8px 0 0;font-weight:600;color:${two ? 'var(--green)' : 'var(--mut)'}">${two ? two + ' selected: ' + esc(F.people.join(' + ')) : 'Nobody picked yet'}</p>` : ''}
     <label class="f" style="font-size:14px;color:var(--ink)">Delivery date</label>
@@ -1225,18 +1227,22 @@ function assignView() {
     <div style="display:flex;gap:8px;align-items:center;margin-top:8px"><span class="mut" style="white-space:nowrap">Other date:</span><input id="asgDate" type="date" min="${isoDay(0)}" value="${esc(F.date)}" style="flex:1;min-height:44px"></div>
     <p style="margin:6px 0 0;font-weight:600;color:#1B4FB0">Deliver ${esc(delTxt(F.date))}${F.date > isoDay(0) ? '. Until then it shows under "Coming days" on their phone.' : ''}</p>
     <label class="f" for="asgNote" style="font-size:14px;color:var(--ink)">Note for the delivery person (optional)</label><input id="asgNote" type="text" value="${esc(F.note || '')}" placeholder="e.g. Appointment 4 pm, gate 2" style="width:100%;min-height:48px">
-    <p class="mut" style="margin:10px 0">You can change this later from To deliver.${F.people.length && F.mode !== 'Transporter' ? ' ' + esc(F.people.join(' and ')) + (two > 1 ? ' both see' : ' sees') + ' this bill on the phone.' : ''}</p>
+    <p class="mut" style="margin:10px 0">You can change this later from To deliver.${F.people.length && F.mode !== 'Transporter' ? ' ' + esc(andJoin(F.people)) + (two > 2 ? ' all see' : two > 1 ? ' both see' : ' sees') + ' this bill on the phone.' : ''}</p>
     <button class="btn b-green full" id="asgSave" style="min-height:52px;font-size:16px">Assign</button></div>`;
 }
 function bindAssign() {
   const U = S.ui, F = U.asg, keep = () => { if ($('#asgNote')) F.note = $('#asgNote').value; if ($('#asgTr')) F.tr = $('#asgTr').value; if ($('#asgCases')) F.cases = $('#asgCases').value; if ($('#asgCost')) F.cost = $('#asgCost').value; if ($('#asgDate') && $('#asgDate').value) F.date = $('#asgDate').value; };
   $('#asgBack').onclick = () => { U.asg = null; render(); };
-  document.querySelectorAll('[data-mode]').forEach((b) => (b.onclick = () => { keep(); F.mode = b.dataset.mode; render(); }));
+  document.querySelectorAll('[data-mode]').forEach((b) => (b.onclick = () => { keep(); const was = F.mode; F.mode = b.dataset.mode;
+    const drv = (S.po.crew || []).find((n) => String(n).trim().toLowerCase() === VAN_DRIVER);
+    if (/Van/.test(F.mode) && !/Van/.test(was || '') && drv && F.people.indexOf(drv) < 0) F.people.unshift(drv);
+    if (F.people.length > maxPeople(F.mode)) F.people = F.people.slice(0, maxPeople(F.mode));
+    render(); }));
   document.querySelectorAll('[data-dday]').forEach((b) => (b.onclick = () => { keep(); F.date = b.dataset.dday; render(); }));
   if ($('#asgDate')) $('#asgDate').onchange = () => { keep(); render(); };
   document.querySelectorAll('[data-who]').forEach((b) => (b.onclick = () => {
     keep(); const n = b.dataset.who, i = F.people.indexOf(n);
-    if (i >= 0) F.people.splice(i, 1); else if (F.people.length >= 2) return toast('Only 2 people. Tap a name again to remove it first.', true); else F.people.push(n);
+    if (i >= 0) F.people.splice(i, 1); else if (F.people.length >= maxPeople(F.mode)) return toast('Only ' + maxPeople(F.mode) + ' people. Tap a name again to remove it first.', true); else F.people.push(n);
     render();
   }));
   $('#asgSave').onclick = async () => {
@@ -1248,7 +1254,7 @@ function bindAssign() {
     if (!F.date || F.date < isoDay(0)) return toast('Pick today or a later date', true);
     $('#asgSave').disabled = true;
     try { S.po.assign = await call('saveAssign', S.token, { bills: poBills(p), po: p.id, party: p.cust, mode: F.mode, people: F.mode === 'Transporter' ? [] : F.people, transporter: F.tr || '', cases: F.mode === 'Transporter' ? F.cases : '', cost: F.mode === 'Transporter' ? F.cost : '', note: F.note || '', value: poVal(p), date: F.date });
-      U.asg = null; toast((F.mode === 'Transporter' ? 'Saved – going by ' + F.tr : 'Assigned to ' + F.people.join(' and ')) + ' · deliver ' + delTxt(F.date)); render(); } catch (e) { fail(e); $('#asgSave').disabled = false; }
+      U.asg = null; toast((F.mode === 'Transporter' ? 'Saved – going by ' + F.tr : 'Assigned to ' + andJoin(F.people)) + ' · deliver ' + delTxt(F.date)); render(); } catch (e) { fail(e); $('#asgSave').disabled = false; }
   };
 }
 function openAssign(id) {
