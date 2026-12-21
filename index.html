@@ -110,7 +110,7 @@ let S = { token: null, me: null, as: '', data: null, tab: '', ui: {} };
 const IN_GAS = !!(window.google && google.script && google.script.run);
 const API_URL = 'https:\/\/script.google.com/macros/s/AKfycbzXeprxxiLCX8yDMP5m0IgZ7WwShYBGhL9za2x0W1rW5WLBLLSLVK4w_okANAmB6eoO/exec';
 const ST = (() => { const s = IN_GAS ? window.sessionStorage : window.localStorage; return { get: (k) => { try { return s.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { s.setItem(k, v); } catch (e) {} }, del: (k) => { try { s.removeItem(k); } catch (e) {} } }; })();
-const READS = ['boot', 'poList', 'readyBill', 'salesChart', 'savings', 'transList', 'partyList'];
+const READS = ['boot', 'poList', 'readyBill', 'salesChart', 'savings', 'transList', 'partyList', 'ownerDues', 'ownerDuesBills', 'ownerInsights'];
 function rcKey(fn, args) { return 'route_rc|' + fn + '|' + JSON.stringify(args.slice(1)); }
 function call(fn, ...args) {
   if (IN_GAS) return new Promise((res, rej) => { const r = google.script.run.withSuccessHandler((x) => { if (READS.indexOf(fn) >= 0) { try { localStorage.setItem(rcKey(fn, args), JSON.stringify({ at: Date.now(), r: x })); } catch (e) {} } res(x); }).withFailureHandler(rej); r[fn](...args); });
@@ -187,17 +187,17 @@ function render() {
   const d = S.data, me = d.me, real = S.me || JSON.parse(ST.get('route_me') || '{}');
   const canPreview = real.role === 'owner';
   const prev = canPreview ? `<select id="as" aria-label="Preview as"><option value="">My screen</option>${(real.staff || []).filter((s) => s.role === 'delivery' || s.role === 'orders').map((s) => `<option ${S.as === s.name ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select>` : '';
-  const tabs = { owner: [['board', 'Dashboard'], ['today', 'Today'], ['holds', 'Holds'], ['ranking', 'Ranking'], ['pos', 'POs'], ['savings', 'Savings']], office: [['pos', 'POs'], ['trans', 'Transporter']], accounts: [['ready', 'To bill']], delivery: [['mine', 'My bills'], ['newpo', 'New order']], orders: [['plan', 'Today'], ['week', 'Week'], ['dues', 'Dues']] }[me.role] || [];
+  const tabs = { owner: [['board', 'Today'], ['odues', 'Dues'], ['insights', 'Insights'], ['pos', 'POs'], ['holds', 'Holds'], ['ranking', 'Ranking'], ['savings', 'Savings']], office: [['pos', 'POs'], ['trans', 'Transporter']], accounts: [['ready', 'To bill']], delivery: [['mine', 'My bills'], ['newpo', 'New order']], orders: [['plan', 'Today'], ['week', 'Week'], ['dues', 'Dues']] }[me.role] || [];
   const fk = fieldKind(), hero = heroOn();
   const showTop = !fk || !hero || me.previewBy;
   const foot = fk ? `<div class="ffoot">${!me.previewBy ? '<button data-tabgo="newpo">+ New order (photo)</button>' : ''}${showTop ? '' : '<button id="ref">↻ Refresh</button><button id="out">Log out</button>'}</div>` : '';
   app.innerHTML = `${showTop ? `<div class="top${fk ? ' field' : ''}" style="${fk ? 'background:' + FC[fk] : ''}"><div><b>SSL Route</b> <span class="sub">${esc(me.name)} · ${esc(me.role)}${me.previewBy ? ' (preview)' : ''}</span> ${d.testMode ? '<span class="badge">TEST MODE</span>' : ''}</div>
     <div style="display:flex;gap:6px;align-items:center">${prev}${me.role === 'owner' && !me.previewBy ? '<button id="pinb">Change PIN</button>' : ''}<button id="ref">Refresh</button><button id="out">Log out</button></div></div>` : ''}
     <div class="wrap${fk === 'orders' ? ' fwrap' : ''}${fk ? ' fphone' : ''}">${fk === 'orders' ? `<nav class="fbot">${tabs.map(([k, l]) => `<button class="${(S.tab === k || (S.tab === 'newpo' && k === 'plan')) ? 'on' : ''}" data-tab="${k}">${l}</button>`).join('')}</nav>` : ''}${fk === 'delivery' || (fk && fk !== 'orders') ? (S.tab !== 'mine' ? '<button class="btn b-plain" data-tab="mine" style="margin:12px 0">‹ My bills</button>' : '') : ''}${!fk && tabs.length > 1 ? `<div class="tabs">${tabs.map(([k, l]) => `<button class="pill ${S.tab === k ? 'on' : ''}" data-tab="${k}">${l}</button>`).join('')}</div>` : ''}<div id="view"></div>${hero ? foot : ''}</div>`;
-  $('#out').onclick = logout; if ($('#pinb')) $('#pinb').onclick = pinDialog; $('#ref').onclick = () => { toast('Refreshing…'); if (me.role === 'delivery') qSync(); S.po = null; S.rb = null; S.sav = null; S.trans = null; S.sales = null; load(); };
+  $('#out').onclick = logout; if ($('#pinb')) $('#pinb').onclick = pinDialog; $('#ref').onclick = () => { toast('Refreshing…'); if (me.role === 'delivery') qSync(); S.po = null; S.rb = null; S.sav = null; S.odues = null; S.ui.obills = null; S.ins = null; S.insK = null; S.trans = null; S.sales = null; load(); };
   if ($('#as')) $('#as').onchange = (e) => { S.as = e.target.value; S.tab = ''; S.ui = {}; S.data = null; S.po = null; S.rb = null; render(); load(); };
   app.querySelectorAll('[data-tab]').forEach((b) => (b.onclick = () => { S.tab = b.dataset.tab; render(); }));
-  const V = { week: weekView, dues: duesView, dpos: dposView, today: ownerToday, holds: ownerHolds, ranking: ownerRanking, dispatch: dispatchView, trips: tripsView, plan: planView, pos: poView, ready: readyView, newpo: newpoView, board: ownerBoard, desk: officeDesk, savings: savingsView, trans: transView, mine: mineView }[S.tab];
+  const V = { week: weekView, dues: duesView, dpos: dposView, today: ownerToday, holds: ownerHolds, ranking: ownerRanking, dispatch: dispatchView, trips: tripsView, plan: planView, pos: poView, ready: readyView, newpo: newpoView, board: ownerBoard, desk: officeDesk, savings: savingsView, odues: oduesView, insights: insightsView, trans: transView, mine: mineView }[S.tab];
   $('#view').innerHTML = V ? ((S.tab === 'dispatch' || S.tab === 'today') && S.data.poCheck ? poCheckCard() : '') + V() : '<div class="card">This app is for owner, office, delivery and orders staff.</div>';
   (bind[S.tab] || (() => {}))();
   app.querySelectorAll('[data-tabgo]').forEach((x) => (x.onclick = () => { S.tab = x.dataset.tabgo; render(); window.scrollTo(0, 0); }));
@@ -741,7 +741,7 @@ function ownerBoard() {
     <div class="cols">
       <div>${money}${attention}</div>
       <div>${os}</div>
-      <div>${pos}${dispatch}${staff}${holds}${rank}</div>
+      <div>${insStockCard()}${pos}${dispatch}${staff}${holds}${rank}</div>
     </div>`;
 }
 
@@ -793,6 +793,165 @@ bind.board = () => {
   if (!S.sales) { salesLoad(false); return; }
   if ($('#salesFresh')) $('#salesFresh').onclick = () => { S.sales = null; render(); salesLoad(true); };
 };
+/* ---------------- owner: Dues (20 Dec 2026, takes over from the Outstanding app; owner only) ---------------- */
+function oduesView() {
+  const D = S.odues; if (!D) return '<div class="card mut">Loading dues…</div>';
+  const U = S.ui, q = (U.oq || '').trim().toLowerCase(), f = U.of || 'all', so = U.os || 'amt';
+  const L = D.parties.filter((p) => (!q || p[0].toLowerCase().indexOf(q) >= 0) && (f === 'all' || (f === '90' ? p[5] + p[6] > 0 : f === 'ssl' ? p[9] > 0 : p[10] > 0)));
+  L.sort(so === 'old' ? (a, b) => b[8] - a[8] : so === 'name' ? (a, b) => a[0].localeCompare(b[0]) : (a, b) => b[1] - a[1]);
+  const sum = L.reduce((a, p) => a + p[1], 0);
+  const chip = (k, l) => `<button class="pill ${f === k ? 'on' : ''}" data-of="${k}">${l}</button>`, sb = (k, l) => `<button class="pill ${so === k ? 'on' : ''}" data-os="${k}">${l}</button>`;
+  const age = (d) => (d > 90 ? 't-bad' : d > 60 ? 't-warn' : 't-ok');
+  return `<div class="card"><div class="kpis">
+      <div class="kpi"><div class="v">${inr(D.total)}</div><div class="l">Total due</div></div>
+      <div class="kpi"><div class="v" style="color:#B3261E">${inr(D.over90)}</div><div class="l">Over 90 days</div></div>
+      <div class="kpi"><div class="v">${inr(D.ssl)}</div><div class="l">SSL</div></div>
+      <div class="kpi"><div class="v">${inr(D.amm)}</div><div class="l">Ammana</div></div></div>
+      <p class="mut" style="margin:0">${esc(D.stamp)} · ${D.parties.length} parties · tap a party to see its bills</p></div>
+    <div class="card"><input id="oq" type="search" placeholder="Search a party" value="${esc(U.oq || '')}" style="width:100%;min-height:44px">
+      <div class="tabs" style="margin:10px 0 0">${chip('all', 'All')}${chip('90', 'Over 90 days')}${chip('ssl', 'SSL')}${chip('amm', 'Ammana')}</div>
+      <div class="tabs" style="margin:0 0 8px"><span class="mut" style="align-self:center;padding:0 6px">Sort</span>${sb('amt', 'Amount')}${sb('old', 'Oldest bill')}${sb('name', 'Name')}</div>
+      <p class="mut" style="margin:0 0 6px">${L.length} parties · ${inr(sum)}</p>
+      <div class="scroll"><table><thead><tr><th>Party</th><th class="n">Total</th><th class="n">0–30</th><th class="n">31–60</th><th class="n">61–90</th><th class="n">91–150</th><th class="n">150+</th><th class="n">Oldest</th></tr></thead><tbody>
+      ${L.slice(0, U.oall ? 9999 : 150).map((p) => { const open = U.op === p[0]; return `<tr data-op="${esc(p[0])}" style="cursor:pointer${open ? ';background:#EEF4FF' : ''}"><td><b>${esc(p[0])}</b> <span class="mut">${p[7]} bill${p[7] === 1 ? '' : 's'}</span></td><td class="n"><b>${inr(p[1])}</b></td>${[2, 3, 4, 5, 6].map((i) => `<td class="n"${i >= 5 && p[i] ? ' style="color:#B3261E;font-weight:600"' : ''}>${p[i] ? inr(p[i]) : '–'}</td>`).join('')}<td class="n"><span class="tag ${age(p[8])}">${p[8]} d</span></td></tr>${open ? `<tr><td colspan="8" style="background:#F7F9FC">${oBills()}</td></tr>` : ''}`; }).join('') || '<tr><td colspan="8" class="mut">No party matches.</td></tr>'}
+      </tbody></table></div>${!U.oall && L.length > 150 ? `<button class="btn b-plain" id="oall" style="margin-top:10px">Show all ${L.length}</button>` : ''}</div>`;
+}
+function oBills() {
+  const B = S.ui.obills; if (!B) return '<span class="mut">Loading bills…</span>'; if (!B.length) return '<span class="mut">No bills found.</span>';
+  return `<table><thead><tr><th>Bill</th><th>Date</th><th>Due date</th><th class="n">Amount</th><th class="n">Pending</th><th class="n">Days over</th></tr></thead><tbody>${B.map((b) => `<tr><td>${esc(b[0])}</td><td>${esc(b[1])}</td><td>${esc(b[2])}</td><td class="n">${inr(b[3])}</td><td class="n"><b>${inr(b[4])}</b></td><td class="n"><span class="tag ${b[5] > 90 ? 't-bad' : b[5] > 30 ? 't-warn' : 't-ok'}">${b[5]}</span></td></tr>`).join('')}</tbody></table>`;
+}
+bind.odues = () => {
+  if (!S.odues) { call('ownerDues', S.token).then((r) => { S.odues = r; if (S.tab === 'odues') render(); }).catch(fail); return; }
+  document.querySelectorAll('[data-of]').forEach((b) => (b.onclick = () => { S.ui.of = b.dataset.of; render(); }));
+  document.querySelectorAll('[data-os]').forEach((b) => (b.onclick = () => { S.ui.os = b.dataset.os; render(); }));
+  if ($('#oall')) $('#oall').onclick = () => { S.ui.oall = 1; render(); };
+  document.querySelectorAll('[data-op]').forEach((r) => (r.onclick = () => {
+    const p = r.dataset.op; if (S.ui.op === p) { S.ui.op = ''; render(); return; }
+    S.ui.op = p; S.ui.obills = null; render();
+    call('ownerDuesBills', S.token, p).then((b) => { if (S.ui.op === p) { S.ui.obills = b; render(); } }).catch(fail);
+  }));
+  const q = $('#oq'); if (q) q.oninput = () => { S.ui.oq = q.value; const pos = q.selectionStart; render(); const n = $('#oq'); n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} };
+};
+/* ---------------- owner: Insights (21 Dec 2026: sales, stock, store priority, reorder; refreshed weekly from Busy) ---------------- */
+const INS_SUB = [['sum', 'Summary'], ['prod', 'Products'], ['stores', 'Stores A–D'], ['reorder', 'Reorder plan'], ['plan', 'Action plan']];
+const INS_CLS = ['Best seller', 'High volume, low margin', 'Profitable, low volume', 'Steady / small', 'New / unproven', 'Slow moving / overstocked', 'Dead stock'];
+const insPc = (v, s) => (v == null ? '–' : (s && v > 0 ? '+' : '') + (+v).toFixed(1) + '%');
+const insN = (v) => (v == null ? '–' : Math.round(v).toLocaleString('en-IN'));
+const insCo = (r) => (r.co === 'amm' ? ' <span class="tag t-blue">Ammana</span>' : '');
+function insLoad(part) {
+  const key = part === 'kpis' ? 'insK' : 'ins';
+  if (S[key + 'L']) return; S[key + 'L'] = 1;
+  call('ownerInsights', S.token, part || 'all').then((r) => { S[key] = r; S[key + 'L'] = 0; if (S.tab === 'insights' || S.tab === 'board') render(); })
+    .catch((e) => { S[key] = { err: e.message }; S[key + 'L'] = 0; render(); });
+}
+function insStockCard() {
+  const K = S.ins && S.ins.kpis ? S.ins.kpis : S.insK && S.insK.kpis; if (!K) { insLoad('kpis'); return '<div class="card"><h2>Stock to order</h2><p class="mut">Loading…</p></div>'; }
+  const t = (l, v, s, c) => `<div class="kpi"><div class="v"${c ? ` style="color:${c}"` : ''}>${v}</div><div class="l">${l}<br>${s}</div></div>`;
+  return `<div class="card"><h2>Stock to order</h2><p class="mut" style="margin-top:-4px">From Insights · Busy stock ${esc(K.stock_date || '')}, sales to ${esc(K.asof_label || K.asof || '')}</p>
+    <div class="kpis" style="grid-template-columns:repeat(2,1fr)">${t('Order now', K.order_now_items + ' items', '≈ ' + lakh(K.order_now_value) + ' at cost', 'var(--red)')}${t('Order within 7 days', K.order_7d_items + ' items', lakh(K.order_7d_value), 'var(--amber)')}
+    ${t('Dead stock', lakh(K.dead_value), K.dead_items + ' items · clear or return')}${t('Negative stock in Busy', K.neg_items + ' items', 'post pending purchases')}</div>
+    <div class="more"><button class="link" data-tabgo="insights" data-insgo="reorder">Open the reorder plan ›</button></div></div>`;
+}
+function insightsView() {
+  const D = S.ins; if (!D) { insLoad('all'); return '<div class="card mut">Loading insights…</div>'; }
+  if (D.err) return `<div class="card"><h2>Insights</h2><p class="mut">${esc(D.err)}</p></div>`;
+  const U = S.ui, sub = U.insSub || 'sum', K = D.kpis;
+  const bar = `<div class="row" style="flex-wrap:wrap;gap:6px;margin-bottom:12px;justify-content:flex-start">${INS_SUB.map(([k, l]) => `<button class="btn ${sub === k ? 'b-blue' : 'b-plain'}" style="min-height:38px;border-radius:999px" data-insub="${k}">${l}</button>`).join('')}
+    <span class="mut" style="margin-left:auto;font-size:12px">Busy: sales to ${esc(K.asof_label)} · stock ${esc(K.stock_date)} · dues ${esc(K.dues_date)} · ${esc(K.scope)}</span></div>`;
+  return bar + ({ sum: insSum, prod: insProd, stores: insStores, reorder: insReorder, plan: insPlan }[sub] || insSum)(D);
+}
+function insSum(D) {
+  const K = D.kpis, tile = (l, v, s, c) => `<div class="kpi"><div class="v"${c ? ` style="color:${c}"` : ''}>${v}</div><div class="l">${l}${s ? '<br>' + s : ''}</div></div>`;
+  const mons = ['Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec', 'Jan', 'Feb', 'Mar'], by = {}; D.monthly.forEach((m) => { by[m.fy + m.label] = m; });
+  const max = Math.max(1, ...D.monthly.map((m) => m.sales)), W = 720, H = 200, base = 170, slot = (W - 20) / 12, bw = slot * 0.34;
+  const svg = mons.map((m, i) => { const a = by['FY 2025-26' + m], b = by['FY 2026-27' + m], x = 10 + i * slot, h = (v) => Math.round(v / max * 150);
+    return (a ? `<rect x="${(x + slot / 2 - bw - 1).toFixed(1)}" y="${base - h(a.sales)}" width="${bw.toFixed(1)}" height="${h(a.sales)}" fill="#C9D3E0"><title>${m} last year ${lakh(a.sales)}</title></rect>` : '')
+      + (b ? `<rect x="${(x + slot / 2 + 1).toFixed(1)}" y="${base - h(b.sales)}" width="${bw.toFixed(1)}" height="${h(b.sales)}" fill="${b.partial ? '#8FB0DA' : '#1E5BB8'}"><title>${m} this year ${lakh(b.sales)}</title></rect>` : '')
+      + `<text x="${(x + slot / 2).toFixed(1)}" y="${base + 16}" text-anchor="middle" font-size="12" fill="#66758A">${m}</text>`; }).join('');
+  const G = { A: 0, B: 0, C: 0, D: 0 }, gs = { A: [0, 0], B: [0, 0], C: [0, 0], D: [0, 0] }; D.stores.forEach((s) => { G[s.grade]++; gs[s.grade][0] += s.sales || 0; gs[s.grade][1] += s.over_90 || 0; });
+  const gc = { A: ['#E4F2E8', '#1E5E33', 'Priority'], B: ['#FFF2D9', '#8A5300', 'Maintain'], C: ['#F3EEE3', '#13233A', 'Watch'], D: ['#FCEBE9', '#8F1D12', 'Review'] };
+  const topP = [...D.products].sort((a, b) => b.sales - a.sales).slice(0, 8), topS = [...D.stores].sort((a, b) => b.sales - a.sales).slice(0, 8);
+  const now = D.products.filter((p) => p.urgency === 'Order now').sort((a, b) => (b.order_cost || 0) - (a.order_cost || 0)).slice(0, 8);
+  return `<div class="card"><h2 style="margin-bottom:4px">Sales ${insPc(K.growth, 1)} on last year, margin ${insPc(K.margin)} before claims</h2>
+      <p class="mut" style="margin:0 0 10px">${K.order_now_items} items need ordering now, and ${lakh(K.over_90)} of customer dues are over 90 days.</p>
+      <div class="kpis">${tile('Sales ' + esc(K.period), lakh(K.sales_ytd), 'last year ' + lakh(K.sales_ly) + ' · <b style="color:var(--green)">' + insPc(K.growth, 1) + '</b>')}${tile('Gross profit', lakh(K.gp_ytd), insPc(K.margin) + ' before claims')}
+      ${tile('Stock value', lakh(K.stock_value), K.neg_items + ' items negative')}${tile('Order now', K.order_now_items + ' items', '≈ ' + lakh(K.order_now_value) + ' at cost', 'var(--red)')}${tile('Dead stock', lakh(K.dead_value), K.dead_items + ' items')}${tile('Customer dues', lakh(K.dues), lakh(K.over_90) + ' over 90 days')}</div></div>
+    <div class="cols" style="grid-template-columns:repeat(auto-fit,minmax(340px,1fr))">
+      <div class="card"><h2>Monthly sales</h2><div class="scroll"><svg viewBox="0 0 ${W} ${H}" style="width:100%;min-width:480px;height:auto" role="img" aria-label="Monthly sales, last year and this year"><line x1="10" x2="${W - 10}" y1="${base}" y2="${base}" stroke="#D8DEE6"/>${svg}</svg></div><p class="mut">Grey = last year · blue = this year (light = month so far). Before GST.</p></div>
+      <div class="card"><h2>Stores by priority</h2><div class="kpis" style="grid-template-columns:repeat(2,1fr)">${'ABCD'.split('').map((g) => `<div class="kpi" style="background:${gc[g][0]}"><div class="v" style="color:${gc[g][1]}">${G[g]}</div><div class="l"><b>${g} · ${gc[g][2]}</b><br>${lakh(gs[g][0])} sales · ${lakh(gs[g][1])} over 90</div></div>`).join('')}</div>
+        <table style="margin-top:10px"><thead><tr><th>Top customers</th><th class="n">Sales</th><th class="n">Growth</th><th>Grade</th></tr></thead><tbody>${topS.map((s) => `<tr><td>${esc(s.store)}</td><td class="n">${lakh(s.sales)}</td><td class="n">${s.growth == null ? 'new' : insPc(s.growth, 1)}</td><td><b>${s.grade} ${s.score}</b></td></tr>`).join('')}</tbody></table>
+        <div class="more"><button class="link" data-insub="stores">All stores ›</button></div></div>
+      <div class="card"><h2>Top products this year</h2><table><thead><tr><th>Product</th><th class="n">Sales</th><th class="n">Margin</th><th class="n">vs last yr</th></tr></thead><tbody>${topP.map((p) => `<tr><td>${esc(p.item)}${insCo(p)}</td><td class="n">${lakh(p.sales)}</td><td class="n">${insPc(p.margin)}</td><td class="n">${p.yoy == null ? 'new' : insPc(p.yoy, 1)}</td></tr>`).join('')}</tbody></table>
+        <div class="more"><button class="link" data-insub="prod">All products ›</button></div></div>
+      <div class="card"><h2>Order now – biggest first</h2><table><thead><tr><th>Product</th><th class="n">Stock</th><th class="n">Per day</th><th class="n">Order</th><th>Runs out</th></tr></thead><tbody>${now.map((p) => `<tr><td>${esc(p.item)}${insCo(p)}</td><td class="n"${p.stock < 0 ? ' style="color:var(--red)"' : ''}>${insN(p.stock)}</td><td class="n">${(+p.per_day).toFixed(1)}</td><td class="n"><b>${insN(p.order_qty)}</b></td><td>${esc(p.stockout === 'Out of stock' ? 'Out now' : p.stockout || '–')}</td></tr>`).join('')}</tbody></table>
+        <div class="more"><button class="link" data-insub="reorder">All ${K.order_now_items} items ›</button></div></div>
+    </div>`;
+}
+function insFilter(rows, q, keys) { q = (q || '').trim().toLowerCase(); return q ? rows.filter((r) => keys.some((k) => String(r[k] || '').toLowerCase().includes(q))) : rows; }
+function insProd(D) {
+  const U = S.ui, c = U.insCls || '', co = U.insCo || '';
+  const L = insFilter(D.products.filter((p) => (!c || p.cls === c) && (!co || p.co === co)), U.insQ, ['item', 'brand']).sort((a, b) => (b.sales || 0) - (a.sales || 0));
+  const counts = INS_CLS.map((k) => { const R = D.products.filter((p) => p.cls === k); return `<div class="kpi"><div class="v">${R.length}</div><div class="l"><b>${k}</b><br>${lakh(R.reduce((a, p) => a + (p.sales || 0), 0))} sales · ${lakh(R.reduce((a, p) => a + Math.max(p.stock_value || 0, 0), 0))} stock</div></div>`; }).join('');
+  return `<div class="card"><div class="kpis" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">${counts}</div></div>
+    <div class="card"><div class="row" style="flex-wrap:wrap;gap:8px;justify-content:flex-start;margin-bottom:8px">
+      <select id="insCls" aria-label="Product group"><option value="">All groups</option>${INS_CLS.map((k) => `<option ${c === k ? 'selected' : ''}>${k}</option>`).join('')}</select>
+      <select id="insCo" aria-label="Company"><option value="">SSL + Ammana</option><option value="ssl" ${co === 'ssl' ? 'selected' : ''}>SSL</option><option value="amm" ${co === 'amm' ? 'selected' : ''}>Ammana</option></select>
+      <input id="insQ" type="search" placeholder="Search a product or brand" value="${esc(U.insQ || '')}" style="min-width:200px"><span class="mut">${L.length} products</span></div>
+      <div class="scroll"><table><thead><tr><th>Product</th><th>Group</th><th class="n">Sales</th><th class="n">Units</th><th class="n">Margin</th><th class="n">Returns</th><th class="n">Stock</th><th class="n">Days cover</th><th class="n">30-day trend</th><th class="n">Stores</th></tr></thead><tbody>
+      ${L.slice(0, 250).map((p) => `<tr><td>${esc(p.item)}${insCo(p)}</td><td>${esc(p.cls)}</td><td class="n">${lakh(p.sales || 0)}</td><td class="n">${insN(p.units)}</td><td class="n">${insPc(p.margin)}</td><td class="n">${insPc(p.return_rate)}</td><td class="n"${p.stock < 0 ? ' style="color:var(--red)"' : ''}>${insN(p.stock)}</td><td class="n">${p.days_cover == null ? '–' : insN(p.days_cover)}</td><td class="n" style="color:${p.trend_30d == null ? 'inherit' : p.trend_30d >= 0 ? 'var(--green)' : 'var(--red)'}">${insPc(p.trend_30d, 1)}</td><td class="n">${insN(p.stores)}</td></tr>`).join('')}</tbody></table></div></div>
+    <div class="card"><h2>Top products: where they sell and where they are missing</h2><p class="mut">Stopped = A/B stores that bought this year but not in the last 90 days. Not buying = A/B stores that never bought it this year.</p>
+      <div class="scroll"><table><thead><tr><th>Product</th><th>Best 3 stores</th><th class="n">Stores</th><th class="n">Stopped</th><th>Who stopped</th><th class="n">Not buying</th></tr></thead><tbody>${D.spread.map((s) => `<tr><td>${esc(s.item)}</td><td>${esc(s.best_stores)}</td><td class="n">${s.stores}</td><td class="n">${s.stopped_buying}</td><td>${esc(s.stopped_list || '–')}</td><td class="n">${s.ab_not_buying}</td></tr>`).join('')}</tbody></table></div></div>`;
+}
+function insStores(D) {
+  const U = S.ui, g = U.insG || '';
+  const L = insFilter(D.stores.filter((s) => !g || s.grade === g), U.insSQ, ['store']);
+  return `<div class="card"><p class="mut" style="margin-top:0">Score out of 100: sales 25 · profit 20 · payment 30 · growth 10 · buys every month 10 · low returns 5. A = 80+, B = 60–79, C = 40–59, D = below 40 or old dues only.</p>
+      <ul style="margin:0 0 10px;padding-left:18px"><li><b>A</b> – best stock, fastest delivery, normal credit.</li><li><b>B</b> – keep and grow; push the products they don't buy yet.</li><li><b>C</b> – collect old dues before sending more.</li><li><b>D</b> – cash or advance only, or stop until paid.</li></ul>
+      <div class="row" style="flex-wrap:wrap;gap:8px;justify-content:flex-start;margin-bottom:8px"><select id="insG" aria-label="Grade"><option value="">All grades</option>${'ABCD'.split('').map((x) => `<option ${g === x ? 'selected' : ''}>${x}</option>`).join('')}</select>
+      <input id="insSQ" type="search" placeholder="Search a customer" value="${esc(U.insSQ || '')}" style="min-width:200px"><span class="mut">${L.length} customers</span></div>
+      <div class="scroll"><table><thead><tr><th>Customer</th><th>Grade</th><th>Why</th><th class="n">Sales</th><th class="n">Growth</th><th class="n">Margin</th><th class="n">Dues</th><th class="n">Over 90</th><th class="n">Avg age</th></tr></thead><tbody>
+      ${L.slice(0, 300).map((s) => `<tr><td>${esc(s.store)}</td><td><span class="tag ${s.grade === 'A' ? 't-ok' : s.grade === 'D' ? 't-bad' : 't-warn'}">${s.grade} ${s.score}</span></td><td class="mut">${esc(s.why)}</td><td class="n">${lakh(s.sales || 0)}</td><td class="n">${s.growth == null ? '–' : insPc(s.growth, 1)}</td><td class="n">${insPc(s.margin)}</td><td class="n">${lakh(s.dues || 0)}</td><td class="n"${s.over_90 ? ' style="color:var(--red)"' : ''}>${s.over_90 ? lakh(s.over_90) : '–'}</td><td class="n">${s.dues ? insN(s.avg_due_age) + ' d' : '–'}</td></tr>`).join('')}</tbody></table></div></div>`;
+}
+function insReorder(D) {
+  const U = S.ui, u = U.insU || 'now7';
+  const L = insFilter(D.products.filter((p) => (u === 'now7' ? p.urgency === 'Order now' || p.urgency === 'Order within 7 days' : p.urgency === u && p.per_day > 0)), U.insRQ, ['item', 'supplier'])
+    .sort((a, b) => (a.urgency === b.urgency ? (b.order_cost || 0) - (a.order_cost || 0) : a.urgency === 'Order now' ? -1 : 1));
+  const tot = L.reduce((a, p) => a + (p.order_cost || 0), 0);
+  return `<div class="card"><p class="mut" style="margin-top:0">Per day = average of the last 90 days, adjusted for last year's Jan–Mar pattern. Order quantity covers delivery time + 30 days with a safety buffer. Delivery time assumed 7 days (Tamil Nadu suppliers) or 14 days (others). Round to full cases.</p>
+      <div class="row" style="flex-wrap:wrap;gap:8px;justify-content:flex-start;margin-bottom:8px"><select id="insU" aria-label="Urgency">${[['now7', 'Order now + within 7 days'], ['Order now', 'Order now'], ['Order within 7 days', 'Order within 7 days'], ['Monitor', 'Monitor'], ['Do not order', 'Do not order']].map(([v, l]) => `<option value="${v}" ${u === v ? 'selected' : ''}>${l}</option>`).join('')}</select>
+      <input id="insRQ" type="search" placeholder="Search a product or supplier" value="${esc(U.insRQ || '')}" style="min-width:200px"><span class="mut">${L.length} products · ${lakh(tot)} at cost</span></div>
+      <div class="scroll"><table><thead><tr><th>Product</th><th>Supplier</th><th>Urgency</th><th class="n">Stock</th><th class="n">Per day</th><th class="n">4 wk</th><th class="n">8 wk</th><th class="n">12 wk</th><th class="n">Reorder at</th><th class="n">Order qty</th><th class="n">Cost</th><th>Runs out</th></tr></thead><tbody>
+      ${L.slice(0, 300).map((p) => `<tr><td>${esc(p.item)}${insCo(p)}</td><td class="mut">${esc(p.supplier || '–')}</td><td><span class="tag ${p.urgency === 'Order now' ? 't-bad' : p.urgency === 'Order within 7 days' ? 't-warn' : ''}">${esc(p.urgency)}</span></td><td class="n"${p.stock < 0 ? ' style="color:var(--red)"' : ''}>${insN(p.stock)}</td><td class="n">${(+p.per_day).toFixed(1)}</td><td class="n">${insN(p.fc_4w)}</td><td class="n">${insN(p.fc_8w)}</td><td class="n">${insN(p.fc_12w)}</td><td class="n">${insN(p.reorder_point)}</td><td class="n"><b>${insN(p.order_qty)}</b></td><td class="n">${lakh(p.order_cost || 0)}</td><td>${esc(p.stockout === 'Out of stock' ? 'Out now' : p.stockout || '–')}</td></tr>`).join('')}</tbody></table></div>
+      <p class="mut">A minus stock means Busy shows less than zero (billed before the purchase was entered); its order quantity is too high until the purchase is posted.</p></div>`;
+}
+function insPlan(D) {
+  const K = D.kpis;
+  return `<div class="cols" style="grid-template-columns:repeat(auto-fit,minmax(340px,1fr))">
+    <div class="card"><h2>Every Monday</h2><ul style="padding-left:18px;margin:0">
+      <li><b>Purchase:</b> order everything in "Order now"; check "Order within 7 days" again on Thursday.</li>
+      <li><b>Stop list:</b> no new orders for dead stock or "Do not order" items that are falling.</li>
+      <li><b>Stock:</b> post pending purchases so no item shows negative stock in Busy.</li>
+      <li><b>Dead stock:</b> offer to A/B stores with a scheme, return to the supplier, or write off.</li>
+      <li><b>Sales:</b> give David the "Not buying" list for his A/B stores.</li>
+      <li><b>Payments:</b> call every C and D store with dues over 90 days; no new supply to D until paid.</li>
+      <li><b>Claims:</b> raise Abbott, Sunbeam and GRN-shortage claims every week.</li></ul></div>
+    <div class="card"><h2>30 / 60 / 90 days</h2><ul style="padding-left:18px;margin:0">
+      <li><b>30 days:</b> place the order-now list (≈ ${lakh(K.order_now_value)} at cost); clear negative stock; start clearing ${lakh(K.dead_value)} of dead stock; collect over-90 dues from the 10 slowest payers.</li>
+      <li><b>60 days:</b> C stores on cash for old dues; push top products into A/B stores that don't buy them; agree real lead times and case sizes with suppliers.</li>
+      <li><b>90 days:</b> claims counted in margin; book summer Mogu stock in February; grade every store again and compare.</li></ul></div>
+    <div class="card"><h2>How sure are these numbers?</h2><ul style="padding-left:18px;margin:0">
+      <li><b>High:</b> sales, units, top products and stores, dues.</li><li><b>Medium:</b> order quantities and run-out dates (delivery times assumed), store payment scores (from unpaid bills, not receipt history).</li>
+      <li><b>Low:</b> margins – supplier claims, schemes and DMart offers are not in Busy sales.</li></ul>
+      <p class="mut">To improve: supplier delivery times and case sizes, monthly claims per supplier, Busy receipt register.</p></div></div>`;
+}
+bind.insights = () => {
+  if (!S.ins) return;
+  document.querySelectorAll('[data-insub]').forEach((b) => (b.onclick = () => { S.ui.insSub = b.dataset.insub; render(); window.scrollTo(0, 0); }));
+  const sel = (id, k) => { const e = $('#' + id); if (e) e.onchange = () => { S.ui[k] = e.value; render(); }; };
+  sel('insCls', 'insCls'); sel('insCo', 'insCo'); sel('insG', 'insG'); sel('insU', 'insU');
+  ['insQ', 'insSQ', 'insRQ'].forEach((id) => { const q = $('#' + id); if (q) q.oninput = () => { S.ui[id] = q.value; const pos = q.selectionStart; render(); const n = $('#' + id); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} } }; });
+};
+document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('[data-insgo]'); if (b) { S.ui.insSub = b.dataset.insgo; } }, true);
 /* ---------------- owner: savings ---------------- */
 function savingsView() {
   const V = S.sav; if (!V) return '<div class="card mut">Loading savings…</div>';
@@ -909,7 +1068,7 @@ const dd = (d) => d ? new Date(d + 'T12:00:00').toLocaleDateString('en-IN', { we
 function poLeftTag(p, t) {
   if (!poPending(p)) return '';
   const d = poLeft(p, t); if (d === null) return '';
-  if (d < 0) return `<span class="tag t-bad">${-d} day${d === -1 ? '' : 's'} past</span>`;
+  if (d < 0) return `<span class="tag t-bad">Expired + ${-d} day${d === -1 ? '' : 's'}</span>`;
   if (d === 0) return '<span class="tag t-bad">Last day today</span>';
   return `<span class="tag ${d <= 2 ? 't-warn' : ''}">${d} day${d === 1 ? '' : 's'} left</span>`;
 }
