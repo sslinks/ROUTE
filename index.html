@@ -845,7 +845,9 @@ function insLoad(part) {
     .catch((e) => { S[key] = { err: e.message }; S[key + 'L'] = 0; render(); });
 }
 function insStockCard() {
-  const K = S.ins && S.ins.kpis ? S.ins.kpis : S.insK && S.insK.kpis; if (!K) { insLoad('kpis'); return '<div class="card"><h2>Stock to order</h2><p class="mut">Loading…</p></div>'; }
+  const K = S.ins && S.ins.kpis ? S.ins.kpis : S.insK && S.insK.kpis;
+  if (!K && S.insK && S.insK.err) return '<div class="card"><h2>Stock to order</h2><p class="mut">Could not load: ' + esc(S.insK.err) + '</p></div>';
+  if (!K) { insLoad('kpis'); return '<div class="card"><h2>Stock to order</h2><p class="mut">Loading…</p></div>'; }
   const t = (l, v, s, c) => `<div class="kpi"><div class="v"${c ? ` style="color:${c}"` : ''}>${v}</div><div class="l">${l}<br>${s}</div></div>`;
   return `<div class="card"><h2>Stock to order</h2><p class="mut" style="margin-top:-4px">From Insights · Busy stock ${esc(K.stock_date || '')}, sales to ${esc(K.asof_label || K.asof || '')}</p>
     <div class="kpis" style="grid-template-columns:repeat(2,1fr)">${t('Order now', K.order_now_items + ' items', '≈ ' + lakh(K.order_now_value) + ' at cost', 'var(--red)')}${t('Order within 7 days', K.order_7d_items + ' items', lakh(K.order_7d_value), 'var(--amber)')}
