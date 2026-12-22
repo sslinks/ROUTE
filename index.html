@@ -110,7 +110,7 @@ let S = { token: null, me: null, as: '', data: null, tab: '', ui: {} };
 const IN_GAS = !!(window.google && google.script && google.script.run);
 const API_URL = 'https:\/\/script.google.com/macros/s/AKfycbzXeprxxiLCX8yDMP5m0IgZ7WwShYBGhL9za2x0W1rW5WLBLLSLVK4w_okANAmB6eoO/exec';
 const ST = (() => { const s = IN_GAS ? window.sessionStorage : window.localStorage; return { get: (k) => { try { return s.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { s.setItem(k, v); } catch (e) {} }, del: (k) => { try { s.removeItem(k); } catch (e) {} } }; })();
-const READS = ['boot', 'poList', 'readyBill', 'salesChart', 'savings', 'transList', 'partyList', 'ownerDues', 'ownerDuesBills', 'ownerInsights'];
+const READS = ['boot', 'poList', 'readyBill', 'salesChart', 'savings', 'transList', 'partyList', 'ownerDues', 'ownerDuesBills', 'ownerInsights', 'duesBills'];
 function rcKey(fn, args) { return 'route_rc|' + fn + '|' + JSON.stringify(args.slice(1)); }
 function call(fn, ...args) {
   if (IN_GAS) return new Promise((res, rej) => { const r = google.script.run.withSuccessHandler((x) => { if (READS.indexOf(fn) >= 0) { try { localStorage.setItem(rcKey(fn, args), JSON.stringify({ at: Date.now(), r: x })); } catch (e) {} } res(x); }).withFailureHandler(rej); r[fn](...args); });
@@ -581,9 +581,22 @@ function duesView() {
   return dHead() + `<div class="fbody"><div class="fh2">Dues by shop</div><label class="f" for="dq" style="margin-top:0">Search a shop</label><input id="dq" type="search" value="${esc(U.dq || '')}" placeholder="Type 3 letters, e.g. nil" style="width:100%;min-height:50px;border-radius:12px">
     <div style="display:flex;gap:8px;margin:12px 0 6px">${['A', 'B', 'C'].map((x) => `<button data-gr="${x}" style="min-height:42px;padding:0 16px;border-radius:999px;font-weight:600;${x === g && q.length < 3 ? 'background:#13233A;color:#fff;border:0' : 'background:#fff;color:#13233A;border:1px solid #CBD3DE'}">${{ A: 'A · Good', B: 'B · Fair', C: 'C · Slow' }[x]}</button>`).join('')}</div>
     <p class="mut" style="margin:0 0 10px">${q.length >= 3 ? list.length + ' shops match "' + esc(U.dq) + '"' : GNOTE[g]}${P.payAsOf ? ' · Busy ' + esc(P.payAsOf) : ''}</p>
-    ${list.map((p) => `<div class="fcard" style="cursor:default;display:flex;justify-content:space-between;gap:10px"><span><b style="font-size:15.5px">${esc(p.party)}</b><span class="mut" style="display:block;font-size:13px">Grade ${esc(p.grade)}${p.d90 ? ' · ' + inr(p.d90) + ' over 90 days' : ''}${p.n ? ' · ' + p.n + ' bill' + (p.n > 1 ? 's' : '') : ''}</span></span><b style="font-size:16px;white-space:nowrap">${inr(p.due)}</b></div>`).join('') || '<p class="mut">No shops here.</p>'}</div>`;
+    ${list.map((p) => `<div class="fcard" style="cursor:default;${U.dp === p.party ? 'border-color:#9DBEE6' : ''}"><button data-dp="${esc(p.party)}" aria-expanded="${U.dp === p.party}" style="all:unset;cursor:pointer;display:flex;justify-content:space-between;gap:10px;width:100%"><span><b style="font-size:15.5px">${esc(p.party)}</b><span class="mut" style="display:block;font-size:13px">Grade ${esc(p.grade)}${p.d90 ? ' · ' + inr(p.d90) + ' over 90 days' : ''}${p.n ? ' · ' + p.n + ' bill' + (p.n > 1 ? 's' : '') : ''} · <span style="color:#1B4FB0;font-weight:600">${U.dp === p.party ? 'Hide bills ▲' : 'See bills ▼'}</span></span></span><b style="font-size:16px;white-space:nowrap">${inr(p.due)}</b></button>${U.dp === p.party ? dBills(p) : ''}</div>`).join('') || '<p class="mut">No shops here.</p>'}</div>`;
+}
+/* 22 Dec 2026 (owner): bill-wise dues so order staff can ask for payment by bill no */
+function dBills(p) {
+  const B = S.ui.dbills; if (!B) return '<p class="mut" style="margin:10px 0 0">Loading bills…</p>'; if (B.err) return `<p style="margin:10px 0 0;color:var(--red)">⚠ ${esc(B.err)}</p>`;
+  if (!B.length) return '<p class="mut" style="margin:10px 0 0">No unpaid bills found.</p>';
+  const tot = B.reduce((a, b) => a + b[4], 0);
+  const txt = 'Dear Sir, pending bills from Sri Sudarshan Links for ' + p.party + ':\n' + B.filter((b) => b[4] > 0).map((b) => b[0] + ' dt ' + b[1] + ' – Rs ' + b[4].toLocaleString('en-IN')).join('\n') + '\nTotal Rs ' + Math.round(tot).toLocaleString('en-IN') + '. Kindly arrange payment.';
+  return `<div style="margin-top:10px;border-top:1px solid #E1E6ED">${B.map((b) => { const old = b[2] !== '' && b[2] > 90, mid = b[2] !== '' && b[2] > 60;
+    return `<div style="display:flex;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid #EEF1F5"><span><b style="font-size:15px">${esc(b[0])}</b><span class="mut" style="display:block;font-size:13px">${esc(b[1])}${b[2] !== '' ? ` · <span style="${old ? 'color:#B3261E;font-weight:600' : mid ? 'color:#8A5300;font-weight:600' : ''}">${b[2]} days</span>` : ''}${b[4] !== b[3] && b[3] ? ' · bill ' + inr(b[3]) : ''}${b[5] ? ' · ' + esc(b[5]) : ''}</span></span><b style="white-space:nowrap;${b[4] < 0 ? 'color:var(--green)' : ''}">${inr(b[4])}</b></div>`; }).join('')}
+    <div style="display:flex;justify-content:space-between;padding:9px 0;font-weight:700"><span>Total pending</span><span>${inr(tot)}</span></div>
+    <a href="https://wa.me/?text=${encodeURIComponent(txt)}" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;font-weight:600;background:#E3F6EA;color:#1E6B3A;border-radius:10px;padding:11px">Send bill list on WhatsApp</a></div>`;
 }
 bind.dues = () => {
+  document.querySelectorAll('[data-dp]').forEach((b) => (b.onclick = () => { const p = b.dataset.dp; if (S.ui.dp === p) { S.ui.dp = null; return render(); }
+    S.ui.dp = p; S.ui.dbills = null; render(); call('duesBills', S.token, p).then((x) => { if (S.ui.dp === p) { S.ui.dbills = x; render(); } }).catch((x) => { if (S.ui.dp === p) { S.ui.dbills = { err: x.message }; render(); } }); }));
   document.querySelectorAll('[data-gr]').forEach((b) => (b.onclick = () => { S.ui.grade = b.dataset.gr; S.ui.dq = ''; render(); }));
   const q = $('#dq'); if (q) q.oninput = () => { S.ui.dq = q.value; const pos = q.selectionStart; render(); const n = $('#dq'); n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} };
 };
@@ -1751,6 +1764,6 @@ render();
 if (S.token) load();
 }
 </script>
-<script>if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));</script>
+<script>if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((r) => r.update()).catch(() => {}));</script>
 </body>
 </html>
