@@ -187,7 +187,7 @@ function render() {
   const d = S.data, me = d.me, real = S.me || JSON.parse(ST.get('route_me') || '{}');
   const canPreview = real.role === 'owner';
   const prev = canPreview ? `<select id="as" aria-label="Preview as"><option value="">My screen</option>${(real.staff || []).filter((s) => s.role === 'delivery' || s.role === 'orders').map((s) => `<option ${S.as === s.name ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select>` : '';
-  const tabs = { owner: [['board', 'Today'], ['odues', 'Dues'], ['insights', 'Insights'], ['pos', 'POs'], ['holds', 'Holds'], ['ranking', 'Ranking'], ['savings', 'Savings']], office: [['pos', 'POs'], ['trans', 'Transporter']], accounts: [['ready', 'To bill']], delivery: [['mine', 'My bills'], ['newpo', 'New order']], orders: [['plan', 'Today'], ['week', 'Week'], ['dues', 'Dues']] }[me.role] || [];
+  const tabs = { owner: [['board', 'Today'], ['odues', 'Dues'], ['insights', 'Insights'], ['pos', 'POs'], ['trans', 'Transporter'], ['holds', 'Holds'], ['ranking', 'Ranking'], ['savings', 'Savings']], office: [['pos', 'POs'], ['trans', 'Transporter']], accounts: [['ready', 'To bill'], ['pos', 'To deliver / Delivered']], delivery: [['mine', 'My bills'], ['newpo', 'New order']], orders: [['plan', 'Today'], ['week', 'Week'], ['dues', 'Dues']] }[me.role] || [];
   const fk = fieldKind(), hero = heroOn();
   const showTop = !fk || !hero || me.previewBy;
   const foot = fk ? `<div class="ffoot">${!me.previewBy ? '<button data-tabgo="newpo">+ New order (photo)</button>' : ''}${showTop ? '' : '<button id="ref">↻ Refresh</button><button id="out">Log out</button>'}</div>` : '';
@@ -202,7 +202,7 @@ function render() {
   (bind[S.tab] || (() => {}))();
   app.querySelectorAll('[data-tabgo]').forEach((x) => (x.onclick = () => { S.tab = x.dataset.tabgo; render(); window.scrollTo(0, 0); }));
   if ($('.wrap')) $('.wrap').style.maxWidth = S.tab === 'board' ? '1600px' : '';
-  app.querySelectorAll('[data-gopo]').forEach((x) => (x.onclick = () => { S.tab = 'pos'; S.ui = { poSel: x.dataset.gopo }; render(); window.scrollTo(0, 0); }));
+  app.querySelectorAll('[data-gopo]').forEach((x) => (x.onclick = () => { S.tab = 'pos'; S.ui = { poSel: x.dataset.gopo, fromReady: 1 }; render(); window.scrollTo(0, 0); }));
 }
 const bind = {};
 
@@ -680,7 +680,7 @@ function poCheckCard() {
   const C = S.data.poCheck, n = C.n;
   const li = (arr, empty) => arr.length ? arr.map((p) => `<button data-gopo="${esc(p.id)}" style="display:flex;justify-content:space-between;gap:8px;width:100%;text-align:left;background:#fff;border:0;border-top:1px solid #EEF1F5;padding:8px 2px;cursor:pointer;color:var(--ink);font:inherit"><span><b>${esc(p.cust)}</b> <span class="mut">${esc(p.no || 'No PO no')}${p.bill ? ' · ' + esc(p.bill) : ''}</span></span><span class="tag ${p.left <= 0 ? 't-bad' : p.left === 1 ? 't-warn' : ''}">${p.left < 0 ? -p.left + ' days past' : p.left === 0 ? 'Last day today' : p.left === 1 ? 'Ends tomorrow' : p.left + ' days left'}</span></button>`).join('') : `<p class="mut" style="margin:4px 0">${empty}</p>`;
   const sec = (title, arr, cls, empty) => `<div style="flex:1 1 280px;min-width:0"><div class="row" style="align-items:center"><b>${title}</b><span class="tag ${arr.length ? cls : 't-ok'}">${arr.length}</span></div>${li(arr, empty)}</div>`;
-  return `<div class="card" style="border-color:${n.today || n.unbilled ? '#E8B4AC' : 'var(--line)'}"><div class="row" style="align-items:center"><h2 style="margin:0">PO check · ${esc(C.at)}${C.old ? ' (yesterday)' : ''}</h2><span class="mut">Next check ${esc(C.next)} · runs 8 am, 12 pm, 3 pm, 6 pm</span></div>
+  return `<div class="card" style="border-color:${n.today || n.unbilled ? '#E8B4AC' : 'var(--line)'}"><div class="row" style="align-items:center"><h2 style="margin:0">PO check · ${esc(C.at)}${C.old ? ' (yesterday)' : ''}</h2><span class="mut">Next check ${esc(C.next)} · runs every 30 min, 8 am – 9 pm</span></div>
     <div class="row" style="margin-top:6px;gap:16px;align-items:flex-start">
       ${sec('Not billed, ends in 2 days', C.unbilled, 't-bad', 'All POs ending soon are billed.')}
       ${sec('Last day today', C.today, 't-bad', 'No PO ends today.')}
@@ -986,7 +986,7 @@ function officeDesk() {
   const d = S.data, C = d.poCheck, D = d.dispatch || { shops: [] }, sh = D.shops || [];
   const urgent = sh.filter((s) => s.tier <= 3 && !s.closed), trans = sh.filter((s) => s.mode === 'Transporter');
   const step = (n, t, sub, btn, go) => `<div class="card" style="margin:0;display:flex;flex-direction:column;gap:6px"><div class="row" style="align-items:center"><b>${t}</b><span class="tag ${n ? 't-warn' : 't-ok'}">${n}</span></div><span class="mut">${sub}</span><button class="btn ${n ? 'b-blue' : 'b-plain'}" data-tabgo="${go}">${btn}</button></div>`;
-  return `<div class="card"><h2 style="margin:0">Good day, ${esc(d.me.name)}</h2><p class="mut" style="margin:4px 0 0">Your desk: POs to confirm and bill, today's dispatch, and shops going by transporter. PO checks run at 8 am, 12 pm, 3 pm and 6 pm.</p></div>
+  return `<div class="card"><h2 style="margin:0">Good day, ${esc(d.me.name)}</h2><p class="mut" style="margin:4px 0 0">Your desk: POs to confirm and bill, today's dispatch, and shops going by transporter. PO checks run every 30 minutes, 8 am – 9 pm.</p></div>
     <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin-bottom:12px">
       ${step(C ? C.n.confirm : 0, '1. Confirm new POs', 'Email POs and David\'s photo orders: check items, then confirm.', 'Open POs', 'pos')}
       ${step(C ? C.n.open : 0, '2. Bill open POs', 'Bill in Busy, then type the bill no. on the PO ("Mark billed").', 'Open POs', 'pos')}
@@ -1110,14 +1110,14 @@ function poView() {
   if (U.poSel) return poDetail();
   const t = D.today;
   if (!own) {
-    const f = OFF_STEPS.some((x) => x[0] === U.poF) ? U.poF : 'open', step = OFF_STEPS.find((x) => x[0] === f);
+    const STEPS = role === 'accounts' ? OFF_STEPS.filter((x) => x[0] !== 'open') : OFF_STEPS, f = STEPS.some((x) => x[0] === U.poF) ? U.poF : STEPS[0][0], step = STEPS.find((x) => x[0] === f);   /* 22 Dec 2026 (owner): accounts see only To deliver and Delivered, view only */
     const q = (U.poQ || '').trim().toLowerCase(), hit = (p) => !q || (p.cust + ' ' + (p.no || '') + ' ' + (p.bill || '') + ' ' + p.lines.map((l) => l.p).join(' ')).toLowerCase().indexOf(q) >= 0;   /* 19 Dec 2026: search for Saravanan */
     const list = D.pos.filter((p) => poIn(p, f, t) && hit(p)).sort(f === 'done' ? poSortFn('upd') : poSortFn('exp'));
-    return `<div class="grid" style="grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px">${OFF_STEPS.map(([k, l]) => { const n = D.pos.filter((p) => poIn(p, k, t) && hit(p)).length, on = f === k;
+    return `<div class="grid" style="grid-template-columns:repeat(${STEPS.length},minmax(0,1fr));gap:8px;margin-bottom:12px">${STEPS.map(([k, l]) => { const n = D.pos.filter((p) => poIn(p, k, t) && hit(p)).length, on = f === k;
         return `<button data-pof="${k}" style="min-height:64px;border-radius:8px;border:${on ? '0' : '1px solid var(--line)'};background:${on ? 'var(--navy)' : '#fff'};color:${on ? '#fff' : 'var(--ink)'};padding:8px 6px"><div style="font-size:22px;font-weight:700">${n}</div><div style="font-size:13px">${l}</div></button>`; }).join('')}</div>
       <div style="position:relative;margin-bottom:12px"><input id="poQ" type="search" value="${esc(U.poQ || '')}" placeholder="🔍 Search shop, PO no, bill no or item" aria-label="Search POs" autocomplete="off" style="width:100%;min-height:48px;border-radius:10px;font-size:16px"></div>
       ${q ? `<p class="mut" style="margin:-4px 0 10px">Showing POs that match "${esc(U.poQ.trim())}". The numbers on the boxes above count only matches. <button class="link" id="poQx">Clear search</button></p>` : ''}
-      <div class="card"><p class="mut" style="margin:0 0 6px">${step[2]}</p>
+      <div class="card"><p class="mut" style="margin:0 0 6px">${role === 'accounts' ? (f === 'billed' ? 'Billed, waiting for delivery. Saravanan assigns each bill.' : 'Delivered – marked from the delivery entry.') : step[2]}</p>
       ${list.map((p) => `<button data-po="${esc(p.id)}" style="display:block;width:100%;text-align:left;background:#fff;border:1px solid ${p.last && poLeft(p, t) !== null && poLeft(p, t) <= 0 && poPending(p) ? '#D9A39C' : 'var(--line)'};border-radius:8px;padding:12px;margin-top:8px;color:var(--ink);font:inherit">
         <div class="row"><b style="font-size:15px">${esc(p.cust)}</b>${poLeftTag(p, t) || `<span class="tag ${PO_ST[p.st][1]}">${PO_ST[p.st][0]}</span>`}</div>
         <div class="mut">${esc(p.no || 'No PO no')} · ${p.lines.length} item${p.lines.length === 1 ? '' : 's'}${poVal(p) ? ' · ' + inr(poVal(p)) : ''}${p.bill ? ' · bill ' + esc(p.bill) : ''}${poAmm(p) ? ' · bill from Ammana' : ''}${poStkSum(p)}</div></button>${f === 'billed' ? asgStrip(p) : ''}`).join('') || (q ? '<p class="mut">No PO here matches your search. Try another box above.</p>' : '<p class="mut">Nothing here.</p>')}</div>`;
@@ -1263,7 +1263,7 @@ bind.pos = () => {
   if (U.asg) return bindAssign();
   document.querySelectorAll('[data-asg]').forEach((b) => (b.onclick = (e) => { e.stopPropagation(); openAssign(b.dataset.asg); }));
   if (U.poSel) {
-    $('#poBack').onclick = () => { U.poSel = null; if (S.data.me.role === 'accounts') S.tab = 'ready'; render(); };
+    $('#poBack').onclick = () => { U.poSel = null; if (S.data.me.role === 'accounts' && U.fromReady) S.tab = 'ready'; render(); };
     if ($('#poEdit')) $('#poEdit').onclick = () => { const p = S.po.pos.find((x) => x.id === U.poSel); U.poForm = { id: p.id, cust: p.cust, no: p.no, src: p.src, poDate: p.poDate, last: p.last, bill: p.bill, note: p.note, lines: p.lines.length ? p.lines.map((l) => ({ ...l })) : [{ p: '', q: '' }] }; render(); };
     if ($('#poStockBtn')) $('#poStockBtn').onclick = async () => { U.poStock = { id: U.poSel, loading: true }; render(); try { const d = await call('readyBill', S.token, U.poSel); const p = d.pos[0]; if (!p) throw new Error('PO not found'); const src = S.po.pos.find((x) => x.id === U.poSel); const lines = (src.lines || []).map((l) => { const m = p.lines.find((x) => x.p === String(l.p).trim()) || {}; return { p: l.p, q: +l.q || 0, o: l.o, stock: m.stock == null ? null : m.stock, busy: m.busy || '' }; }); U.poStock = { id: U.poSel, fresh: d.fresh, lines, q: lines.map((l) => l.q) }; render(); } catch (e) { U.poStock = null; fail(e); render(); } };
     if (U.poStock && U.poStock.lines) { const K = U.poStock;
@@ -1366,7 +1366,7 @@ function asgStrip(p) {
   }
   return `<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:#F6F8FB;border:1px solid #E1E6ED;border-top:0;border-radius:0 0 8px 8px;padding:8px 12px;margin-top:-4px">
     <div style="flex:1 1 200px">${txt}${tag ? '<div style="margin-top:4px">' + tag + '</div>' : ''}</div>
-    ${b.length ? `<button class="btn ${a ? 'b-plain' : 'b-green'}" data-asg="${esc(p.id)}" style="min-height:40px">${a ? 'Change' : 'Assign'}</button>` : '<span class="mut">Bill no needed first</span>'}</div>`;
+    ${S.data.me.role === 'accounts' ? '' : b.length ? `<button class="btn ${a ? 'b-plain' : 'b-green'}" data-asg="${esc(p.id)}" style="min-height:40px">${a ? 'Change' : 'Assign'}</button>` : '<span class="mut">Bill no needed first</span>'}</div>`;
 }
 function assignView() {
   const U = S.ui, F = U.asg, p = S.po.pos.find((x) => x.id === F.id);
