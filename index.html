@@ -187,14 +187,14 @@ function render() {
   const d = S.data, me = d.me, real = S.me || JSON.parse(ST.get('route_me') || '{}');
   const canPreview = real.role === 'owner';
   const prev = canPreview ? `<select id="as" aria-label="Preview as"><option value="">My screen</option>${(real.staff || []).filter((s) => s.role === 'delivery' || s.role === 'orders').map((s) => `<option ${S.as === s.name ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select>` : '';
-  const tabs = { owner: [['board', 'Today'], ['odues', 'Dues'], ['insights', 'Insights'], ['pos', 'POs'], ['trans', 'Transporter'], ['holds', 'Holds'], ['ranking', 'Ranking'], ['savings', 'Savings']], office: [['pos', 'POs'], ['trans', 'Transporter']], accounts: [['ready', 'To bill'], ['pos', 'To deliver / Delivered']], delivery: [['mine', 'My bills'], ['newpo', 'New order']], orders: [['plan', 'Today'], ['week', 'Week'], ['dues', 'Dues']] }[me.role] || [];
+  const tabs = { owner: [['board', 'Today'], ['odues', 'Dues'], ['insights', 'Insights'], ['pos', 'POs'], ['trans', 'Transporter'], ['holds', 'Holds'], ['ranking', 'Ranking'], ['savings', 'Savings']], office: [['pos', 'POs'], ['trans', 'Transporter']], accounts: [['ready', 'To bill'], ['pos', 'To deliver / Delivered']], delivery: [['mine', 'My bills'], ['newpo', 'New order']], orders: [['plan', 'Today'], ['week', 'Week'], ['dues', 'Dues'], ['mine', 'Deliveries']] }[me.role] || [];
   const fk = fieldKind(), hero = heroOn();
   const showTop = !fk || !hero || me.previewBy;
   const foot = fk ? `<div class="ffoot">${!me.previewBy ? '<button data-tabgo="newpo">+ New order (photo)</button>' : ''}${showTop ? '' : '<button id="ref">↻ Refresh</button><button id="out">Log out</button>'}</div>` : '';
   app.innerHTML = `${showTop ? `<div class="top${fk ? ' field' : ''}" style="${fk ? 'background:' + FC[fk] : ''}"><div><b>SSL Route</b> <span class="sub">${esc(me.name)} · ${esc(me.role)}${me.previewBy ? ' (preview)' : ''}</span> ${d.testMode ? '<span class="badge">TEST MODE</span>' : ''}</div>
     <div style="display:flex;gap:6px;align-items:center">${prev}${me.role === 'owner' && !me.previewBy ? '<button id="pinb">Change PIN</button>' : ''}<button id="ref">Refresh</button><button id="out">Log out</button></div></div>` : ''}
     <div class="wrap${fk === 'orders' ? ' fwrap' : ''}${fk ? ' fphone' : ''}">${fk === 'orders' ? `<nav class="fbot">${tabs.map(([k, l]) => `<button class="${(S.tab === k || (S.tab === 'newpo' && k === 'plan')) ? 'on' : ''}" data-tab="${k}">${l}</button>`).join('')}</nav>` : ''}${fk === 'delivery' || (fk && fk !== 'orders') ? (S.tab !== 'mine' ? '<button class="btn b-plain" data-tab="mine" style="margin:12px 0">‹ My bills</button>' : '') : ''}${!fk && tabs.length > 1 ? `<div class="tabs">${tabs.map(([k, l]) => `<button class="pill ${S.tab === k ? 'on' : ''}" data-tab="${k}">${l}</button>`).join('')}</div>` : ''}<div id="view"></div>${hero ? foot : ''}</div>`;
-  $('#out').onclick = logout; if ($('#pinb')) $('#pinb').onclick = pinDialog; $('#ref').onclick = () => { toast('Refreshing…'); if (me.role === 'delivery') qSync(); S.po = null; S.rb = null; S.sav = null; S.odues = null; S.ui.obills = null; S.ins = null; S.insK = null; S.trans = null; S.sales = null; load(); };
+  $('#out').onclick = logout; if ($('#pinb')) $('#pinb').onclick = pinDialog; $('#ref').onclick = () => { toast('Refreshing…'); if (me.role === 'delivery' || me.role === 'orders') qSync(); S.po = null; S.rb = null; S.sav = null; S.odues = null; S.ui.obills = null; S.ins = null; S.insK = null; S.trans = null; S.sales = null; load(); };
   if ($('#as')) $('#as').onchange = (e) => { S.as = e.target.value; S.tab = ''; S.ui = {}; S.data = null; S.po = null; S.rb = null; render(); load(); };
   app.querySelectorAll('[data-tab]').forEach((b) => (b.onclick = () => { S.tab = b.dataset.tab; render(); }));
   const V = { week: weekView, dues: duesView, dpos: dposView, today: ownerToday, holds: ownerHolds, ranking: ownerRanking, dispatch: dispatchView, trips: tripsView, plan: planView, pos: poView, ready: readyView, newpo: newpoView, board: ownerBoard, desk: officeDesk, savings: savingsView, odues: oduesView, insights: insightsView, trans: transView, mine: mineView }[S.tab];
@@ -524,7 +524,7 @@ function fieldKind() {
   const L = (S.data.mine || []).filter((b) => !b.mineDone), bike = L.filter((b) => /bike/i.test(b.mode || '') && !/van/i.test(b.mode || '')).length;
   return L.length && bike > L.length / 2 ? 'bike' : 'van';
 }
-function heroOn() { const me = S.data && S.data.me, U = S.ui || {}; return !!me && ((me.role === 'orders' && ['plan', 'week', 'dues'].indexOf(S.tab) >= 0) || (me.role === 'delivery' && S.tab === 'mine' && !U.dv)); }
+function heroOn() { const me = S.data && S.data.me, U = S.ui || {}; return !!me && ((me.role === 'orders' && ['plan', 'week', 'dues'].indexOf(S.tab) >= 0) || ((me.role === 'delivery' || me.role === 'orders') && S.tab === 'mine' && !U.dv)); }
 function flakh(v) { v = Math.round(v || 0); return v >= 1e5 ? '₹' + (v / 1e5).toFixed(v >= 1e6 ? 1 : 2).replace(/\.?0+$/, '') + 'L' : inr(v); }
 /* small map: home square + numbered stops joined by a dashed line, in visiting order */
 function fmap(pts, home, kind, homeLbl, noLine) {
@@ -1339,12 +1339,12 @@ async function qSync() {
       }
     }
   } finally { qBusy = false; await qRefresh(); }
-  if (did && S.data && S.data.me.role === 'delivery' && !S.ui.dv) { if (!S.q.length) load(); else render(); }
+  if (did && S.data && (S.data.me.role === 'delivery' || S.tab === 'mine') && !S.ui.dv) { if (!S.q.length) load(); else render(); }
   else if (S.tab === 'mine' && !S.ui.dv) render();
 }
 window.addEventListener('online', () => setTimeout(qSync, 1500));
 setInterval(() => { if (navigator.onLine !== false) qSync(); }, 60000);
-setInterval(() => { if (S.data && S.data.me.role === 'delivery' && !S.ui.dv && document.visibilityState === 'visible' && navigator.onLine !== false) load(); }, 180000);
+setInterval(() => { if (S.data && (S.data.me.role === 'delivery' || (S.data.me.role === 'orders' && S.tab === 'mine')) && !S.ui.dv && document.visibilityState === 'visible' && navigator.onLine !== false) load(); }, 180000);
 
 /* ---------------- Saravanan / owner: assign each bill ---------------- */
 const MODES = ['Van', 'Bike', 'Van + Bike', 'Transporter'];
@@ -1371,7 +1371,7 @@ function asgStrip(p) {
 function assignView() {
   const U = S.ui, F = U.asg, p = S.po.pos.find((x) => x.id === F.id);
   if (!p) { U.asg = null; return poView(); }
-  const crew = S.po.crew || [], two = F.people.length;
+  const crew = S.po.crew || [], sales = (S.po.crewSales || []).filter((n) => crew.indexOf(n) < 0), two = F.people.length;   /* 22 Dec 2026 (owner): order staff can deliver alone or help */
   const btn = (on, attr, l) => `<button ${attr} aria-pressed="${on}" style="min-height:48px;border-radius:10px;font-weight:600;font-size:15px;padding:0 8px;${on ? 'background:var(--navy);color:#fff;border:2px solid var(--navy)' : 'background:#fff;color:var(--ink);border:1px solid #C3CBD6'}">${on && attr.indexOf('data-who') === 0 ? '✓ ' : ''}${esc(l)}</button>`;
   return `<button class="btn b-plain" id="asgBack" style="margin-bottom:10px">← To deliver</button>
     <div class="card" style="max-width:560px"><h2 style="margin-bottom:4px">Assign · ${esc(p.cust)}</h2><p class="mut" style="margin:0 0 10px">Bill ${esc(poBills(p).join(', '))}${poVal(p) ? ' · ' + inr(poVal(p)) : ''}${p.appt ? ' · deliver ' + dd(p.appt) : ''}</p>
@@ -1381,7 +1381,10 @@ function assignView() {
       <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px"><div><label class="f" for="asgCases" style="font-size:14px;color:var(--ink)">No. of cases</label><input id="asgCases" type="number" inputmode="numeric" min="1" step="1" value="${esc(F.cases)}" style="width:100%;min-height:48px"></div>
       <div><label class="f" for="asgCost" style="font-size:14px;color:var(--ink)">Delivery cost (₹)</label><input id="asgCost" type="number" inputmode="decimal" min="0" step="1" value="${esc(F.cost)}" style="width:100%;min-height:48px"></div></div>${F.guess ? `<p class="mut" style="margin:6px 0 0">Filled in from the last transporter delivery to ${esc(F.guess)} – change if different.</p>` : ''}`
       : F.mode ? `<label class="f" style="font-size:14px;color:var(--ink);margin-bottom:0">Who goes?</label><p class="mut" style="margin:0 0 8px">${/Van/.test(F.mode) ? 'Kanniappan (driver) is picked. Add up to 2 more.' : 'Pick 1 or 2 people.'} Tap a name again to remove.</p>
+      <div style="font-size:12px;font-weight:700;color:var(--mut);letter-spacing:.03em;margin:4px 0 6px">DELIVERY STAFF</div>
       <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">${crew.map((n) => btn(F.people.indexOf(n) >= 0, `data-who="${esc(n)}"`, n)).join('') || '<p class="mut">No delivery staff in the Staff tab.</p>'}</div>
+      ${sales.length ? `<div style="font-size:12px;font-weight:700;color:var(--mut);letter-spacing:.03em;margin:12px 0 6px">SALES STAFF <span style="font-weight:500;letter-spacing:0">– can go alone or help</span></div>
+      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">${sales.map((n) => btn(F.people.indexOf(n) >= 0, `data-who="${esc(n)}"`, n)).join('')}</div>` : ''}
       <p style="margin:8px 0 0;font-weight:600;color:${two ? 'var(--green)' : 'var(--mut)'}">${two ? two + ' selected: ' + esc(F.people.join(' + ')) : 'Nobody picked yet'}</p>` : ''}
     <label class="f" style="font-size:14px;color:var(--ink)">Delivery date</label>
     <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">${[0, 1, 2].map((k) => btn(F.date === isoDay(k), `data-dday="${isoDay(k)}"`, dayLbl(isoDay(k)))).join('')}</div>
@@ -1439,6 +1442,7 @@ const qFor = (bill) => (S.q || []).filter((x) => (x.bill || (x.args && x.args.bi
 function seenKey() { return 'route_seen|' + S.data.me.name; }
 function mineView() {
   const U = S.ui, L = (S.data.mine || []).map((b) => { const q = qFor(b.bill), qd = q.find((x) => x.kind === 'done' || x.kind === 'not'); return Object.assign({}, b, qd ? { local: qd.kind, mineDone: qd.kind === 'done' || b.mineDone } : {}, { qn: q.length, qerr: (q.find((x) => x.err) || {}).err || '' }); });
+  if (U.dv && U.dv.step === 'find') return findView();   /* 22 Dec 2026 (owner): bill not given by Saravanan */
   if (U.dv) { const b = L.find((x) => x.bill === U.dv.bill); if (b) return dvView(b); U.dv = null; }
   const later = L.filter((b) => b.later && !b.mineDone && !b.local).sort((x, y) => (x.on < y.on ? -1 : x.on > y.on ? 1 : 0));   /* 19 Dec 2026: assigned for a coming day */
   const open = L.filter((b) => !later.includes(b) && !b.mineDone && b.local !== 'not' && !/^Not delivered/.test(b.status)), done = L.filter((b) => !open.includes(b) && !later.includes(b));
@@ -1494,12 +1498,38 @@ function mineView() {
     ${fresh.length && seen ? `<div style="background:#EAF2FB;border:1px solid #9DBEE6;border-radius:12px;padding:10px 12px;color:#174A94;margin-bottom:12px"><b>New bill${fresh.length > 1 ? 's' : ''} from ${esc(fresh[0].by)}</b> · ${fresh.map((b) => esc(b.party)).join(', ')}</div>` : ''}
     ${shops.length ? fmap(pts, home, kind, 'Godown', true) : ''}
     ${shops.map(shopCard).join('') || `<div class="fcard" style="cursor:default"><b>No bills for you right now.</b><p class="mut">When Saravanan assigns a bill to you, it shows here. Tap Refresh to check.</p></div>`}
+    ${prev ? '' : '<button id="dvFind" class="btn b-plain full" style="min-height:50px;font-size:15px;border-radius:12px;border:1.5px dashed #8796AB;margin-top:12px">+ I delivered a bill not in this list</button>'}
     ${later.length ? '<h2 style="margin-top:18px">Coming days</h2><p class="mut" style="margin:-4px 0 8px">Planned by Saravanan. Each bill moves to the top list on its delivery day.</p>' + later.map((b) => `<div class="card" style="border-radius:12px;padding:12px 14px;background:#F8FAFC"><div class="row"><b>${esc(b.party)}</b><span class="tag t-warn">${esc(dayLbl(b.on))}</span></div><div class="mut">${esc(b.bill)}${b.value ? ' · ' + inr(b.value) : ''}${b.partner ? ' · with ' + esc(b.partner) : ''}</div>${b.note ? `<div style="background:#FFF6DE;border-radius:8px;padding:6px 10px;font-size:13px;color:#6B4A00;margin-top:6px">Note from ${esc(b.by)}: ${esc(b.note)}</div>` : ''}</div>`).join('') : ''}
     ${done.length ? '<h2 style="margin-top:18px">Done</h2>' + done.map(doneRow).join('') : ''}</div>`;
 }
+/* 22 Dec 2026 (owner): order / delivery staff record a bill Saravanan did not give them */
+function findView() {
+  const D = S.ui.dv, f = D.found;
+  return `<div style="background:var(--navy);color:#fff;border-radius:12px;padding:12px 14px;margin:12px 0"><div style="display:flex;gap:10px;align-items:center"><button id="fdBack" aria-label="Back" style="background:none;border:0;color:#fff;font-size:24px;line-height:1;padding:4px 8px">‹</button><div style="font-size:17px;font-weight:700">Bill not in my list</div></div></div>
+    <div class="card" style="border-radius:12px"><label class="f" for="fdBill" style="font-size:14px;color:var(--ink)">Bill no</label>
+    <div style="display:flex;gap:8px"><input id="fdBill" type="text" autocapitalize="characters" value="${esc(D.q || '')}" placeholder="e.g. SSL-4830" style="flex:1;min-height:50px;font-size:17px"><button class="btn b-blue" id="fdGo" style="min-height:50px">Find</button></div>
+    <p class="mut" id="fdMsg" style="min-height:18px">${esc(D.msg || '')}</p>
+    ${f ? (f.doneBy ? `<div style="background:#EAF6EE;border:1px solid #A9D5B7;border-radius:10px;padding:10px 12px;color:#1E5A30"><b>${esc(f.bill)}</b>${f.party ? ' · ' + esc(f.party) : ''}<br>Already marked delivered by ${esc(f.doneBy)}. Nothing more to do.</div>`
+      : `<div style="background:#F3F8FF;border:1px solid #9DBEE6;border-radius:10px;padding:10px 12px"><b>${esc(f.bill)}</b>${f.value ? ' · ' + inr(f.value) : ''}${f.assignedTo ? `<div class="mut">Given to ${esc(f.assignedTo)} – your delivery is still recorded.</div>` : ''}</div>
+      <label class="f" for="fdParty" style="font-size:14px;color:var(--ink)">Shop</label><input id="fdParty" type="text" value="${esc(D.party != null ? D.party : f.party)}" placeholder="Shop name" style="width:100%;min-height:48px">
+      <button class="btn b-green full" id="fdOk" style="min-height:54px;font-size:16px;border-radius:10px;margin-top:12px">Next – bill copy photo</button>`) : ''}</div>`;
+}
+function bindFind() {
+  const D = S.ui.dv, msg = (t) => { D.msg = t; if ($('#fdMsg')) $('#fdMsg').textContent = t; };
+  $('#fdBack').onclick = () => { S.ui.dv = null; render(); };
+  const go = async () => { D.q = $('#fdBill').value.trim(); D.found = null; D.party = null; if (!D.q) return msg('Type the bill no');
+    msg('Finding…'); try { D.found = await call('billFind', S.token, D.q); D.msg = D.found.party ? '' : 'Shop not found for this bill – type the shop name.'; } catch (x) { D.msg = '⚠ ' + x.message; } render(); };
+  $('#fdGo').onclick = go; $('#fdBill').onkeydown = (e) => { if (e.key === 'Enter') go(); };
+  if ($('#fdOk')) $('#fdOk').onclick = () => { const f = D.found, party = $('#fdParty').value.trim(); if (!party) return msg('Type the shop name');
+    const mine = S.data.mine || (S.data.mine = []);
+    if (!mine.find((x) => x.bill === f.bill)) mine.unshift({ bill: f.bill, party, value: f.value || 0, mode: 'Self', people: [S.data.me.name], partner: '', partnerDone: '', photoBy: '', done: [], note: '', by: '', at: Date.now(), on: '', status: 'Assigned', extra: 1 });
+    S.ui.dv = { bill: f.bill, step: 'p1', p1: [], p2: [], ret: '' }; render(); window.scrollTo(0, 0); };
+}
 bind.mine = () => {
   const U = S.ui;
+  if (U.dv && U.dv.step === 'find') return bindFind();
   if (U.dv) return bindDv();
+  if ($('#dvFind')) $('#dvFind').onclick = () => { U.dv = { step: 'find' }; render(); window.scrollTo(0, 0); };
   document.querySelectorAll('[data-mapn]').forEach((g) => (g.onclick = () => { const e = document.getElementById('fs' + g.dataset.mapn); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'center' }); }));
   document.querySelectorAll('[data-dvok]').forEach((x) => (x.onclick = () => { const b = S.data.mine.find((y) => y.bill === x.dataset.dvok); U.dv = { bill: b.bill, step: b.partnerDone && b.photoBy ? 'partner' : 'p1', p1: [], p2: [], ret: '' }; render(); window.scrollTo(0, 0); }));
   document.querySelectorAll('[data-dvno]').forEach((x) => (x.onclick = () => { U.dv = { bill: x.dataset.dvno, step: 'not' }; render(); window.scrollTo(0, 0); }));
