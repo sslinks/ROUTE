@@ -680,7 +680,7 @@ function poCheckCard() {
   const C = S.data.poCheck, n = C.n;
   const li = (arr, empty) => arr.length ? arr.map((p) => `<button data-gopo="${esc(p.id)}" style="display:flex;justify-content:space-between;gap:8px;width:100%;text-align:left;background:#fff;border:0;border-top:1px solid #EEF1F5;padding:8px 2px;cursor:pointer;color:var(--ink);font:inherit"><span><b>${esc(p.cust)}</b> <span class="mut">${esc(p.no || 'No PO no')}${p.bill ? ' · ' + esc(p.bill) : ''}</span></span><span class="tag ${p.left <= 0 ? 't-bad' : p.left === 1 ? 't-warn' : ''}">${p.left < 0 ? -p.left + ' days past' : p.left === 0 ? 'Last day today' : p.left === 1 ? 'Ends tomorrow' : p.left + ' days left'}</span></button>`).join('') : `<p class="mut" style="margin:4px 0">${empty}</p>`;
   const sec = (title, arr, cls, empty) => `<div style="flex:1 1 280px;min-width:0"><div class="row" style="align-items:center"><b>${title}</b><span class="tag ${arr.length ? cls : 't-ok'}">${arr.length}</span></div>${li(arr, empty)}</div>`;
-  return `<div class="card" style="border-color:${n.today || n.unbilled ? '#E8B4AC' : 'var(--line)'}"><div class="row" style="align-items:center"><h2 style="margin:0">PO check · ${esc(C.at)}${C.old ? ' (yesterday)' : ''}</h2><span class="mut">Next check ${esc(C.next)} · runs every 30 min, 8 am – 9 pm</span></div>
+  return `<div class="card" style="border-color:${n.today || n.unbilled ? '#E8B4AC' : 'var(--line)'}"><div class="row" style="align-items:center"><h2 style="margin:0">PO check · ${esc(C.at)}${C.old ? ' (yesterday)' : ''}</h2><span class="mut">Next check ${esc(C.next)} · runs every 30 min, 6 am – 8 pm</span></div>
     <div class="row" style="margin-top:6px;gap:16px;align-items:flex-start">
       ${sec('Not billed, ends in 2 days', C.unbilled, 't-bad', 'All POs ending soon are billed.')}
       ${sec('Last day today', C.today, 't-bad', 'No PO ends today.')}
@@ -986,7 +986,7 @@ function officeDesk() {
   const d = S.data, C = d.poCheck, D = d.dispatch || { shops: [] }, sh = D.shops || [];
   const urgent = sh.filter((s) => s.tier <= 3 && !s.closed), trans = sh.filter((s) => s.mode === 'Transporter');
   const step = (n, t, sub, btn, go) => `<div class="card" style="margin:0;display:flex;flex-direction:column;gap:6px"><div class="row" style="align-items:center"><b>${t}</b><span class="tag ${n ? 't-warn' : 't-ok'}">${n}</span></div><span class="mut">${sub}</span><button class="btn ${n ? 'b-blue' : 'b-plain'}" data-tabgo="${go}">${btn}</button></div>`;
-  return `<div class="card"><h2 style="margin:0">Good day, ${esc(d.me.name)}</h2><p class="mut" style="margin:4px 0 0">Your desk: POs to confirm and bill, today's dispatch, and shops going by transporter. PO checks run every 30 minutes, 8 am – 9 pm.</p></div>
+  return `<div class="card"><h2 style="margin:0">Good day, ${esc(d.me.name)}</h2><p class="mut" style="margin:4px 0 0">Your desk: POs to confirm and bill, today's dispatch, and shops going by transporter. PO checks run every 30 minutes, 6 am – 8 pm.</p></div>
     <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin-bottom:12px">
       ${step(C ? C.n.confirm : 0, '1. Confirm new POs', 'Email POs and David\'s photo orders: check items, then confirm.', 'Open POs', 'pos')}
       ${step(C ? C.n.open : 0, '2. Bill open POs', 'Bill in Busy, then type the bill no. on the PO ("Mark billed").', 'Open POs', 'pos')}
