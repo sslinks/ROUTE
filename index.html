@@ -1113,7 +1113,11 @@ async function poLoad() {
 }
 
 const PO_KIND = (c) => /zepto|kirana ?kart|blink|swiggy|instamart|bigbasket|innovative retail/i.test(c) ? 'qc' : /d ?mart|avenue super|kpn|pothys|lu ?lu|jeyachandran|jeyarama|apollo|paarr|kaleesuwari|saravana|wonderla/i.test(c) ? 'mt' : 'gt';
-const poAmm = (p) => /ammana/i.test((p.note || '') + ' ' + (p.cust || ''));
+/* 23 Dec 2026 (owner): a PO mailed from Ammana's email is NOT always billed from Ammana. Company = the bill (GST- = Ammana, SSL- = SSL);
+   before billing: any item matched to an SSL Busy item = SSL; Perfetti items (Alpenliebe, Happydent ...) = Ammana. Mogu Mogu is always SSL. */
+const AMM_ITEM = /alpenliebe|happydent|chupa\s*chups|mentos|fruit+ella|cent(re|er)\s*fresh|big\s*babol|marbels/i;
+const poAmm = (p) => { const b = String(p.bill || ''); if (/GST-/i.test(b)) return true; if (/SSL-/i.test(b)) return false;
+  const L = (p.lines || []).filter(Boolean); if (L.some((l) => l.bi || /mogu/i.test(l.p || ''))) return false; return L.some((l) => AMM_ITEM.test(l.p || '')); };
 const poVal = (p) => (p.lite ? +p.val || 0 : (p.lines || []).reduce((a, l) => a + (+l.v || 0), 0));   /* 17 Dec 2026: closed POs come as one line */
 const OWN_STEPS = [['confirm', '1. Not confirmed', 'You approve'], ['open', '2. Stock check', 'You or Saravanan'], ['ready', '3. To bill', 'Kavitha, Visanth, Murugan'], ['billed', '4. To deliver', 'Saravanan'], ['done', '5. Delivered', 'From the Staff app']];
 const OWN_VIEWS = [['all', 'All POs', 'Every PO, search all'], ['expired', 'Expired', 'Last date passed, not delivered'], ['cancelled', 'Cancelled', 'By you or the customer']];
