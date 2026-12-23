@@ -628,7 +628,7 @@ function planView() {
     ${trip ? `<a class="fgo" style="background:#E8590C" href="${trip}" target="_blank" rel="noopener">➤&nbsp; Start route in Google Maps</a>` : ''}
     <div class="fcard" style="cursor:default;border:2px dashed #9DBEE6;background:#F6F9FE"><label class="f" for="othp" style="margin-top:0;font-size:15px;color:var(--ink)"><b>+ Visited a shop that is not on this list?</b></label><div style="display:flex;gap:6px"><input id="othp" type="text" list="othl" placeholder="Type the shop name" style="flex:1;min-height:46px"><datalist id="othl"></datalist><button class="btn b-blue" id="othGo" style="border-radius:10px">Open</button></div><p class="mut" style="font-size:12px;margin:4px 0 0">Opens the shop: see its suggestions and log your visit (order / payment / no order / closed).</p></div>
     ${day.stops.map((s, i) => { const h = hm[hk(s.party)], done = (U.done || {})[di + ':' + i], pc = PRIC[s.pri] || null, VS = { order: ['Order taken', '#E3F6EA', '#1E6B3A'], paid: ['Collected', '#E3F6EA', '#1E6B3A'], visit: ['Visited', '#E7F0FF', '#1B4FB0'], closed: ['No order', '#FFF1D6', '#8A5300'] }[done];
-      return `<button class="fcard" data-v="${i}" id="fs${i}" style="${h ? 'border-color:#F0B4AC' : ''}">${h ? `<div class="fhold">⏸ On hold: ${esc(h.type)}</div>` : ''}<div style="display:flex;gap:12px;align-items:flex-start"><span class="fnum" style="background:${done ? 'var(--green)' : h ? '#C62828' : FDOT.orders}">${done ? '✓' : esc(s.n || i + 1)}</span>
+      return `<button class="fcard" data-v="${i}" id="fs${i}" style="${h ? 'border-color:#F0B4AC' : ''}">${h ? `<div class="fhold">⏸ On hold: ${esc(h.type)}</div>` : ''}${myNoteList(s.party).length ? `<div style="background:#FFF6D9;color:#5C4300;border-radius:8px;padding:4px 8px;margin-bottom:6px;font-size:13px;font-weight:600">📝 Your note: ${esc(myNoteList(s.party)[0].t)}</div>` : ''}<div style="display:flex;gap:12px;align-items:flex-start"><span class="fnum" style="background:${done ? 'var(--green)' : h ? '#C62828' : FDOT.orders}">${done ? '✓' : esc(s.n || i + 1)}</span>
         <span style="flex:1;min-width:0"><span style="display:flex;justify-content:space-between;gap:8px"><b class="fname">${esc(s.party)}</b>${VS ? `<span class="fchip" style="background:${VS[1]};color:${VS[2]};border-radius:999px">${VS[0]}</span>` : pc ? `<span class="fchip" style="background:${pc[0]};color:${pc[1]};border-radius:999px">${esc(s.pri)}</span>` : ''}</span>
         <span style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">${(s.chips || []).map((c) => fchip(c.t, c.k)).join('')}</span></span></div></button>`; }).join('')}
     ${day.extra && day.extra.length ? `<p class="mut">If time permits: ${esc(day.extra.join(' · '))}</p>` : ''}
@@ -661,6 +661,7 @@ function visitView(s, hm) {
     <div style="display:flex;gap:12px;align-items:center;margin-bottom:12px"><span class="fnum" style="width:40px;height:40px;font-size:16px;background:${h ? '#C62828' : FDOT.orders}">${esc(s.n || '')}</span>
       <span><b style="font-size:21px;line-height:1.2;color:#13233A;display:block">${esc(s.party)}</b><span class="mut" style="font-size:14px">${s.other ? 'Not in today\'s plan' : `Stop ${esc(s.n)} of ${s.of} · Grade ${esc(s.grade || '–')} · ${esc(s.pri || '–')} priority`}</span></span></div>
     ${h ? `<div class="fhold" style="font-weight:400"><b>Owner hold: ${esc(h.type)}</b><br>${esc(h.reason || '')}${blockOrder ? '<br><b>Take no new order. Collect payment only.</b>' : ''}</div>` : ''}
+    ${myNoteList(s.party).map((n) => `<div style="background:#FFF6D9;border:1px solid #EBC96B;border-radius:12px;padding:10px 12px;margin-bottom:10px;color:#5C4300"><b>📝 Your note from ${esc(n.d)}</b><div style="font-size:15.5px;margin-top:3px">${esc(n.t)}</div></div>`).join('')}
     ${s.other ? '' : `<div class="fcard" style="cursor:default"><div class="mut" style="font-weight:600;margin-bottom:6px">What to do here</div>${(s.chips || []).map((c) => `<div style="display:flex;gap:10px;align-items:center;padding:4px 0"><span style="flex:none;width:10px;height:10px;border-radius:50%;background:${dotc(c)}"></span><span style="font-size:15.5px">${esc(c.t)}</span></div>`).join('')}
       ${s.dueTxt ? `<div style="display:flex;justify-content:space-between;border-top:1px solid #EEF1F5;margin-top:8px;padding-top:8px"><span class="mut">Total due (Busy)</span><b>${esc(s.dueTxt)}</b></div>` : ''}</div>`}
     <a class="fnav" style="margin:0 0 12px;min-height:50px;display:flex;align-items:center;justify-content:center;border-width:2px;border-color:#1B5FD6;color:#1B5FD6;border-radius:12px;font-size:16px" href="${nav}" target="_blank" rel="noopener">Navigate to this shop</a>
@@ -669,7 +670,7 @@ function visitView(s, hm) {
     <div class="fact">${ACT.map(([x, l, bg, fg]) => x === 'order' && blockOrder ? '<button disabled style="background:#E4E8EE;color:#6B7A90;border:0">Order blocked (hold)</button>' : `<button data-kind="${x}" class="${k === x ? 'sel' : ''}" style="background:${bg};color:${fg};border:${bg === '#fff' ? '1px solid #CBD3DE' : '0'}">${l}</button>`).join('')}</div>
     ${k === 'order' ? `<label for="vph" style="display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:10px 0 0;min-height:50px;border:1px dashed #9DBEE6;background:#F6F9FE;border-radius:10px;font-weight:600;color:#1B5FD6;cursor:pointer">📷 ${U.vph ? 'Retake the order photo' : 'Take a photo of the order'}</label><input id="vph" type="file" accept="image/\*" capture="environment" style="display:none">${U.vph ? `<div style="display:flex;gap:10px;align-items:center;margin-top:8px"><img src="${U.vph.url}" alt="Order photo" style="width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid #DDE2EA"><span style="flex:1;font-size:14px;color:#1E6B3A"><b>Photo ready.</b> It goes to the office when you tap Save visit.</span><button class="link" id="vphX">Remove</button></div>` : ''}` : ''}
     ${k === 'paid' ? `<label class="f" for="vb">Bill no(s).</label><input id="vb" type="text" style="width:100%" placeholder="SSL-9xxx"><label class="f">Mode</label><div class="opt">${['Cash', 'Cheque', 'UPI / NEFT'].map((m) => `<button data-pm="${m}" class="${U.pm === m ? 'on' : ''}">${m}</button>`).join('')}</div><label class="f" for="va">Amount (₹)</label><input id="va" type="number" inputmode="decimal" style="width:100%">` : ''}
-    <label class="f" for="vn" style="font-size:14px">Note for the office</label><textarea id="vn" rows="3" placeholder="e.g. Manager on leave, come back Thursday" style="width:100%;border-radius:12px"></textarea>
+    <label class="f" for="vn" style="font-size:14px">Note (optional)</label><div class="opt" style="margin-bottom:6px">${[['office', 'Office to do'], ['me', 'Remind me next visit']].map(([v, l]) => `<button type="button" data-nf="${v}" class="${(U.nf || 'office') === v ? 'on' : ''}">${l}</button>`).join('')}</div><textarea id="vn" rows="3" placeholder="${(U.nf || 'office') === 'me' ? 'e.g. Ask about the new Mogu flavours' : 'e.g. Send Mogu PO by mail / NEFT details'}" style="width:100%;border-radius:12px"></textarea>
     <button class="btn b-green full" style="margin-top:12px;min-height:52px;border-radius:12px;font-size:16px" id="vsave" ${k ? '' : 'disabled'}>${k ? 'Save visit' : 'Pick what happened, then save'}</button></div>`;
 }
 bind.plan = () => {
@@ -683,12 +684,14 @@ bind.plan = () => {
   document.querySelectorAll('[data-kind]').forEach((b) => (b.onclick = () => { const n = $('#vn') ? $('#vn').value : ''; U.kind = b.dataset.kind; render(); if ($('#vn')) $('#vn').value = n; }));
   if ($('#vph')) $('#vph').onchange = () => { const f = $('#vph').files[0]; if (!f) return; const n = $('#vn') ? $('#vn').value : ''; if (U.vph) URL.revokeObjectURL(U.vph.url); U.vph = { f, url: URL.createObjectURL(f) }; render(); if ($('#vn')) $('#vn').value = n; };
   if ($('#vphX')) $('#vphX').onclick = () => { const n = $('#vn') ? $('#vn').value : ''; URL.revokeObjectURL(U.vph.url); U.vph = null; render(); if ($('#vn')) $('#vn').value = n; };
+  document.querySelectorAll('[data-nf]').forEach((b) => (b.onclick = () => { const n = $('#vn') ? $('#vn').value : ''; U.nf = b.dataset.nf; render(); if ($('#vn')) $('#vn').value = n; }));   /* 23 Dec 2026 */
   document.querySelectorAll('[data-pm]').forEach((b) => (b.onclick = () => { U.pm = b.dataset.pm; document.querySelectorAll('[data-pm]').forEach((x) => x.classList.toggle('on', x === b)); }));
   if ($('#vsave')) $('#vsave').onclick = async () => {
     const day = S.data.plan.days[U.day || 0], s = U.sel === 'other' ? { party: U.other } : day.stops[U.sel];
     $('#vsave').disabled = true; toast('Saving with GPS…'); const g = await gps();
     try { if (U.kind === 'order' && U.vph && !U.vph.sent) { toast('Sending the order photo…'); S.po = await call('savePO', S.token, { cust: s.party, src: 'Visit', lines: [], note: $('#vn').value.trim(), photo: await shrink(U.vph.f) }); U.vph.sent = 1; }
-      await call('recordVisit', S.token, { party: s.party, kind: U.kind, bills: $('#vb') ? $('#vb').value.trim() : '', pay: U.kind === 'paid' ? (U.pm || '') : '', amount: $('#va') ? $('#va').value : 0, note: $('#vn').value.trim(), ...g }, S.as);
+      await call('recordVisit', S.token, { party: s.party, kind: U.kind, bills: $('#vb') ? $('#vb').value.trim() : '', pay: U.kind === 'paid' ? (U.pm || '') : '', amount: $('#va') ? $('#va').value : 0, note: $('#vn').value.trim(), noteFor: U.nf || 'office', ...g }, S.as);
+      { const k = String(s.party).toLowerCase().replace(/[^a-z0-9]/g, ''), M = S.data.myNotes || (S.data.myNotes = {}), nt = $('#vn').value.trim(); delete M[k]; if (nt && U.nf === 'me') M[k] = [{ t: nt, d: 'today' }]; }
       U.done = U.done || {}; if (U.sel !== 'other') U.done[(U.day || 0) + ':' + U.sel] = U.kind; const ph = U.kind === 'order' && U.vph; if (U.vph) URL.revokeObjectURL(U.vph.url); U.vph = null; U.sel = null; toast(ph ? 'Visit saved · order photo sent to office' : 'Visit saved'); render(); } catch (e) { fail(e); $('#vsave').disabled = false; }
   };
 };
@@ -707,6 +710,16 @@ function poCheckCard() {
     </div><p class="mut" style="margin:8px 0 0">${n.open} open (to bill) · ${n.toDeliver} billed, to deliver. Tap a PO to open it.</p></div>`;
 }
 /* ---------------- owner: full dashboard (big screen) ---------------- */
+/* 23 Dec 2026 (owner): notes from the field (David's "Office to do" notes) with a Done button – owner Today and Saravanan's POs screen */
+function fieldNotesCard() {
+  const N = S.data.fnotes || []; if (!N.length) return '';
+  return `<div class="card" style="border-color:#E8C27A"><div class="row" style="align-items:center"><h2 style="margin:0">Notes from field</h2><span class="tag t-warn">${N.length} to do</span></div>
+    ${N.map((n) => `<div style="display:flex;gap:10px;align-items:flex-start;border-top:1px solid #EEF1F5;padding:9px 0"><div style="flex:1;min-width:0"><b>${esc(n.party)}</b> <span class="mut">· ${esc(n.who)} · ${esc(n.at)}</span><div style="font-size:15px;margin-top:3px">📝 ${esc(n.t)}</div></div><button class="btn b-plain" data-ndone="${n.row}" style="min-height:40px">Done</button></div>`).join('')}</div>`;
+}
+function bindNotes() {
+  document.querySelectorAll('[data-ndone]').forEach((b) => (b.onclick = async () => { b.disabled = true; try { S.data.fnotes = await call('noteDone', S.token, +b.dataset.ndone); toast('Marked done'); render(); } catch (e) { fail(e); b.disabled = false; } }));
+}
+function myNoteList(party) { return ((S.data.myNotes || {})[String(party || '').toLowerCase().replace(/[^a-z0-9]/g, '')] || []); }
 function ownerBoard() {
   const d = S.data, o = d.owner, k = o.kpi, C = d.poCheck, D = d.dispatch || { shops: [] }, M = o.money || { total: 0, cash: 0, cheque: 0, upi: 0, other: 0, n: 0, rows: [] }, O = o.os, B = o.busy;
   const sh = D.shops || [], by = {}; sh.forEach((s) => { const m = s.mode || 'Not set'; by[m] = (by[m] || 0) + 1; });
@@ -750,7 +763,7 @@ function ownerBoard() {
       ${tr('Not billed, ends in 2 days', C.n.unbilled ? `<span style="color:var(--red)">${C.n.unbilled}</span>` : 0)}${tr('Expired', C.n.expired ? `<span style="color:var(--red)">${C.n.expired}</span>` : 0)}</tbody></table>
     <p class="mut">Next check ${esc(C.next)}.</p>${more('pos', 'Open POs')}</div>` : '';
 
-  return `<div class="card"><div class="kpis">
+  return `${fieldNotesCard()}<div class="card"><div class="kpis">
       ${tile(lakh(k.delivered), 'Delivered today · ' + k.billCount + ' bills')}${tile(lakh(k.transporter), 'By transporter · ' + k.dispatches)}
       ${tile(inr(M.total + (B ? B.total : 0)), 'Received (field today + Busy)')}${tile(O ? lakh(O.total) : '–', 'Outstanding')}
       ${tile(k.calls + ' / ' + k.orders, 'Shop calls / orders')}${tile(k.problems, 'Could not deliver', k.problems)}</div></div>
@@ -807,6 +820,7 @@ function salesCard() {
     </div></div>`;
 }
 bind.board = () => {
+  bindNotes();
   if (!S.sales) { salesLoad(false); return; }
   if ($('#salesFresh')) $('#salesFresh').onclick = () => { S.sales = null; render(); salesLoad(true); };
 };
@@ -1131,7 +1145,7 @@ function poView() {
     const STEPS = role === 'accounts' ? ACC_STEPS : OFF_STEPS, f = STEPS.some((x) => x[0] === U.poF) ? U.poF : STEPS[0][0], step = STEPS.find((x) => x[0] === f);   /* 22 Dec 2026 (owner): accounts see only To deliver and Delivered, view only */
     const q = (U.poQ || '').trim().toLowerCase(), hit = (p) => !q || (p.cust + ' ' + (p.no || '') + ' ' + (p.bill || '') + ' ' + p.lines.map((l) => l.p).join(' ')).toLowerCase().indexOf(q) >= 0;   /* 19 Dec 2026: search for Saravanan */
     const list = D.pos.filter((p) => poIn(p, f, t) && hit(p)).sort(f === 'done' ? poSortFn('upd') : poSortFn('exp'));
-    return `<div class="grid" style="grid-template-columns:${STEPS.length > 3 ? 'repeat(auto-fit,minmax(92px,1fr))' : 'repeat(' + STEPS.length + ',minmax(0,1fr))'};gap:8px;margin-bottom:12px">${STEPS.map(([k, l]) => { const n = D.pos.filter((p) => poIn(p, k, t) && hit(p)).length, on = f === k;
+    return `${role === 'office' ? fieldNotesCard() : ''}<div class="grid" style="grid-template-columns:${STEPS.length > 3 ? 'repeat(auto-fit,minmax(92px,1fr))' : 'repeat(' + STEPS.length + ',minmax(0,1fr))'};gap:8px;margin-bottom:12px">${STEPS.map(([k, l]) => { const n = D.pos.filter((p) => poIn(p, k, t) && hit(p)).length, on = f === k;
         return `<button data-pof="${k}" style="min-height:64px;border-radius:8px;border:${on ? '0' : '1px solid var(--line)'};background:${on ? 'var(--navy)' : '#fff'};color:${on ? '#fff' : 'var(--ink)'};padding:8px 6px"><div style="font-size:22px;font-weight:700">${n}</div><div style="font-size:13px">${l}</div></button>`; }).join('')}</div>
       <div style="position:relative;margin-bottom:12px"><input id="poQ" type="search" value="${esc(U.poQ || '')}" placeholder="🔍 Search shop, PO no, bill no or item" aria-label="Search POs" autocomplete="off" style="width:100%;min-height:48px;border-radius:10px;font-size:16px"></div>
       ${q ? `<p class="mut" style="margin:-4px 0 10px">Showing POs that match "${esc(U.poQ.trim())}". The numbers on the boxes above count only matches. <button class="link" id="poQx">Clear search</button></p>` : ''}
@@ -1275,6 +1289,7 @@ function poBindForm(office) {
   };
 }
 bind.pos = () => {
+  bindNotes();
   if (!S.po) { poLoad(); return; }
   const U = S.ui;
   if (U.poForm) return poBindForm(true);
