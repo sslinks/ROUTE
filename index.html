@@ -589,8 +589,12 @@ function dBills(p) {
   if (!B.length) return '<p class="mut" style="margin:10px 0 0">No unpaid bills found.</p>';
   const tot = B.reduce((a, b) => a + b[4], 0);
   const txt = 'Dear Sir, pending bills from Sri Sudarshan Links for ' + p.party + ':\n' + B.filter((b) => b[4] > 0).map((b) => b[0] + ' dt ' + b[1] + ' – Rs ' + b[4].toLocaleString('en-IN')).join('\n') + '\nTotal Rs ' + Math.round(tot).toLocaleString('en-IN') + '. Kindly arrange payment.';
-  return `<div style="margin-top:10px;border-top:1px solid #E1E6ED">${B.map((b) => { const old = b[2] !== '' && b[2] > 90, mid = b[2] !== '' && b[2] > 60;
-    return `<div style="display:flex;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid #EEF1F5"><span><b style="font-size:15px">${esc(b[0])}</b><span class="mut" style="display:block;font-size:13px">${esc(b[1])}${b[2] !== '' ? ` · <span style="${old ? 'color:#B3261E;font-weight:600' : mid ? 'color:#8A5300;font-weight:600' : ''}">${b[2]} days</span>` : ''}${b[4] !== b[3] && b[3] ? ' · bill ' + inr(b[3]) : ''}${b[5] ? ' · ' + esc(b[5]) : ''}</span></span><b style="white-space:nowrap;${b[4] < 0 ? 'color:var(--green)' : ''}">${inr(b[4])}</b></div>`; }).join('')}
+  /* 23 Dec 2026 (owner): same colours as the Outstanding app – by days past the due date */
+  const BANDS = [[30, '#d9ead3', '#1b1f24', '0-30 / not due'], [60, '#fff2cc', '#1b1f24', '31-60'], [90, '#f9cb9c', '#1b1f24', '61-90'], [150, '#f4cccc', '#990000', '91-150'], [1e9, '#cc0000', '#ffffff', '150+']];
+  const band = (d) => BANDS.find((x) => d <= x[0]) || BANDS[4], od = (b) => (b[6] != null ? b[6] : +b[2] || 0);
+  return `<div style="margin-top:10px;border-top:1px solid #E1E6ED;padding-top:8px"><div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:4px">${BANDS.map((x) => `<span style="font-size:11px;border-radius:6px;padding:3px 6px;background:${x[1]};color:${x[2]}">${x[3]} days</span>`).join('')}</div>
+    ${B.map((b) => { const d = od(b), k = band(d);
+    return `<div style="border-radius:12px;padding:10px 12px;margin:7px 0;display:grid;grid-template-columns:1fr auto;gap:2px 10px;background:${k[1]};color:${k[2]}"><b style="font-size:15px">${esc(b[0])}</b><b style="font-size:16px;text-align:right;white-space:nowrap">${inr(b[4])}</b><span style="font-size:12px;opacity:.85">${esc(b[1])} · Bill ${inr(b[3])}${b[5] ? ' · ' + esc(b[5]) : ''}</span><span style="font-size:12px;font-weight:700;text-align:right;white-space:nowrap">${d < 0 ? 'Not due' : d + ' days'}</span></div>`; }).join('')}
     <div style="display:flex;justify-content:space-between;padding:9px 0;font-weight:700"><span>Total pending</span><span>${inr(tot)}</span></div>
     <a href="https://wa.me/?text=${encodeURIComponent(txt)}" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;font-weight:600;background:#E3F6EA;color:#1E6B3A;border-radius:10px;padding:11px">Send bill list on WhatsApp</a></div>`;
 }
