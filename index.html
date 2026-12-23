@@ -1406,19 +1406,23 @@ function assignView() {
   if (!p) { U.asg = null; return poView(); }
   const crew = S.po.crew || [], sales = (S.po.crewSales || []).filter((n) => crew.indexOf(n) < 0), two = F.people.length;   /* 22 Dec 2026 (owner): order staff can deliver alone or help */
   const btn = (on, attr, l) => `<button ${attr} aria-pressed="${on}" style="min-height:48px;border-radius:10px;font-weight:600;font-size:15px;padding:0 8px;${on ? 'background:var(--navy);color:#fff;border:2px solid var(--navy)' : 'background:#fff;color:var(--ink);border:1px solid #C3CBD6'}">${on && attr.indexOf('data-who') === 0 ? '✓ ' : ''}${esc(l)}</button>`;
+  const who = (m) => `<label class="f" style="font-size:14px;color:var(--ink);margin-bottom:0">Who goes?</label><p class="mut" style="margin:0 0 8px">${/Van/.test(m) ? 'Kanniappan (driver) is picked. Add up to 2 more.' : 'Pick 1 or 2 people.'} Tap a name again to remove.</p>
+      <div style="font-size:12px;font-weight:700;color:var(--mut);letter-spacing:.03em;margin:4px 0 6px">DELIVERY STAFF</div>
+      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">${crew.map((n) => btn(F.people.indexOf(n) >= 0, `data-who="${esc(n)}"`, n)).join('') || '<p class="mut">No delivery staff in the Staff tab.</p>'}</div>
+      ${sales.length ? `<div style="font-size:12px;font-weight:700;color:var(--mut);letter-spacing:.03em;margin:12px 0 6px">SALES STAFF <span style="font-weight:500;letter-spacing:0">– can go alone or help</span></div>
+      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">${sales.map((n) => btn(F.people.indexOf(n) >= 0, `data-who="${esc(n)}"`, n)).join('')}</div>` : ''}
+      <p style="margin:8px 0 0;font-weight:600;color:${two ? 'var(--green)' : 'var(--mut)'}">${two ? two + ' selected: ' + esc(F.people.join(' + ')) : 'Nobody picked yet'}</p>`;   /* 23 Dec 2026: same picker for a delivery and for taking a transporter bill to the transporter */
   return `<button class="btn b-plain" id="asgBack" style="margin-bottom:10px">← To deliver</button>
     <div class="card" style="max-width:560px"><h2 style="margin-bottom:4px">Assign · ${esc(p.cust)}</h2><p class="mut" style="margin:0 0 10px">Bill ${esc(poBills(p).join(', '))}${poVal(p) ? ' · ' + inr(poVal(p)) : ''}${p.appt ? ' · deliver ' + dd(p.appt) : ''}</p>
     <label class="f" style="font-size:14px;color:var(--ink)">How will it go?</label>
     <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">${MODES.map((m) => btn(F.mode === m, `data-mode="${m}"`, m)).join('')}</div>
     ${F.mode === 'Transporter' ? `<label class="f" for="asgTr" style="font-size:14px;color:var(--ink)">Transporter</label><select id="asgTr" style="width:100%;min-height:48px"><option value="">Pick…</option>${(S.po.transporters || []).map((t) => `<option ${F.tr === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>
       <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px"><div><label class="f" for="asgCases" style="font-size:14px;color:var(--ink)">No. of cases</label><input id="asgCases" type="number" inputmode="numeric" min="1" step="1" value="${esc(F.cases)}" style="width:100%;min-height:48px"></div>
-      <div><label class="f" for="asgCost" style="font-size:14px;color:var(--ink)">Delivery cost (₹)</label><input id="asgCost" type="number" inputmode="decimal" min="0" step="1" value="${esc(F.cost)}" style="width:100%;min-height:48px"></div></div>${F.guess ? `<p class="mut" style="margin:6px 0 0">Filled in from the last transporter delivery to ${esc(F.guess)} – change if different.</p>` : ''}`
-      : F.mode ? `<label class="f" style="font-size:14px;color:var(--ink);margin-bottom:0">Who goes?</label><p class="mut" style="margin:0 0 8px">${/Van/.test(F.mode) ? 'Kanniappan (driver) is picked. Add up to 2 more.' : 'Pick 1 or 2 people.'} Tap a name again to remove.</p>
-      <div style="font-size:12px;font-weight:700;color:var(--mut);letter-spacing:.03em;margin:4px 0 6px">DELIVERY STAFF</div>
-      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">${crew.map((n) => btn(F.people.indexOf(n) >= 0, `data-who="${esc(n)}"`, n)).join('') || '<p class="mut">No delivery staff in the Staff tab.</p>'}</div>
-      ${sales.length ? `<div style="font-size:12px;font-weight:700;color:var(--mut);letter-spacing:.03em;margin:12px 0 6px">SALES STAFF <span style="font-weight:500;letter-spacing:0">– can go alone or help</span></div>
-      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">${sales.map((n) => btn(F.people.indexOf(n) >= 0, `data-who="${esc(n)}"`, n)).join('')}</div>` : ''}
-      <p style="margin:8px 0 0;font-weight:600;color:${two ? 'var(--green)' : 'var(--mut)'}">${two ? two + ' selected: ' + esc(F.people.join(' + ')) : 'Nobody picked yet'}</p>` : ''}
+      <div><label class="f" for="asgCost" style="font-size:14px;color:var(--ink)">Delivery cost (₹)</label><input id="asgCost" type="number" inputmode="decimal" min="0" step="1" value="${esc(F.cost)}" style="width:100%;min-height:48px"></div></div>${F.guess ? `<p class="mut" style="margin:6px 0 0">Filled in from the last transporter delivery to ${esc(F.guess)} – change if different.</p>` : ''}
+      <label class="f" style="font-size:14px;color:var(--ink)">Does the transporter take it from our office?</label>
+      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">${btn(F.pick === 'yes', 'data-pick="yes"', 'Yes – they pick up')}${btn(F.pick === 'no', 'data-pick="no"', 'No – we take it there')}</div>
+      ${F.pick === 'no' ? `<label class="f" style="font-size:14px;color:var(--ink)">How does it reach ${esc(F.tr || 'the transporter')}?</label><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">${MODES.filter((m) => m !== 'Transporter').map((m) => btn(F.drop === m, `data-drop="${m}"`, m)).join('')}</div>${F.drop ? who(F.drop) : ''}` : ''}`
+      : F.mode ? who(F.mode) : ''}
     <label class="f" style="font-size:14px;color:var(--ink)">Delivery date</label>
     <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">${[0, 1, 2].map((k) => btn(F.date === isoDay(k), `data-dday="${isoDay(k)}"`, dayLbl(isoDay(k)))).join('')}</div>
     <div style="display:flex;gap:8px;align-items:center;margin-top:8px"><span class="mut" style="white-space:nowrap">Other date:</span><input id="asgDate" type="date" min="${isoDay(0)}" value="${esc(F.date)}" style="flex:1;min-height:44px"></div>
@@ -1430,6 +1434,13 @@ function assignView() {
 function bindAssign() {
   const U = S.ui, F = U.asg, keep = () => { if ($('#asgNote')) F.note = $('#asgNote').value; if ($('#asgTr')) F.tr = $('#asgTr').value; if ($('#asgCases')) F.cases = $('#asgCases').value; if ($('#asgCost')) F.cost = $('#asgCost').value; if ($('#asgDate') && $('#asgDate').value) F.date = $('#asgDate').value; };
   $('#asgBack').onclick = () => { U.asg = null; render(); };
+  const em = () => (F.mode === 'Transporter' ? F.drop : F.mode);   /* 23 Dec 2026 */
+  document.querySelectorAll('[data-pick]').forEach((b) => (b.onclick = () => { keep(); F.pick = b.dataset.pick; if (F.pick === 'yes') { F.drop = ''; F.people = []; } render(); }));
+  document.querySelectorAll('[data-drop]').forEach((b) => (b.onclick = () => { keep(); const was = F.drop; F.drop = b.dataset.drop;
+    const drv = (S.po.crew || []).find((n) => String(n).trim().toLowerCase() === VAN_DRIVER);
+    if (/Van/.test(F.drop) && !/Van/.test(was || '') && drv && F.people.indexOf(drv) < 0) F.people.unshift(drv);
+    if (F.people.length > maxPeople(F.drop)) F.people = F.people.slice(0, maxPeople(F.drop));
+    render(); }));
   document.querySelectorAll('[data-mode]').forEach((b) => (b.onclick = () => { keep(); const was = F.mode; F.mode = b.dataset.mode;
     const drv = (S.po.crew || []).find((n) => String(n).trim().toLowerCase() === VAN_DRIVER);
     if (/Van/.test(F.mode) && !/Van/.test(was || '') && drv && F.people.indexOf(drv) < 0) F.people.unshift(drv);
@@ -1439,7 +1450,7 @@ function bindAssign() {
   if ($('#asgDate')) $('#asgDate').onchange = () => { keep(); render(); };
   document.querySelectorAll('[data-who]').forEach((b) => (b.onclick = () => {
     keep(); const n = b.dataset.who, i = F.people.indexOf(n);
-    if (i >= 0) F.people.splice(i, 1); else if (F.people.length >= maxPeople(F.mode)) return toast('Only ' + maxPeople(F.mode) + ' people. Tap a name again to remove it first.', true); else F.people.push(n);
+    if (i >= 0) F.people.splice(i, 1); else if (F.people.length >= maxPeople(em())) return toast('Only ' + maxPeople(em()) + ' people. Tap a name again to remove it first.', true); else F.people.push(n);
     render();
   }));
   $('#asgSave').onclick = async () => {
@@ -1448,17 +1459,20 @@ function bindAssign() {
     if (F.mode === 'Transporter' ? !F.tr : !F.people.length) return toast(F.mode === 'Transporter' ? 'Pick the transporter' : 'Pick who goes', true);
     if (F.mode === 'Transporter' && !(+F.cases > 0)) return toast('Type the no. of cases', true);
     if (F.mode === 'Transporter' && (F.cost === '' || F.cost == null || +F.cost < 0)) return toast('Type the delivery cost', true);
+    if (F.mode === 'Transporter' && !F.pick) return toast('Does the transporter take it from our office? Pick Yes or No', true);
+    if (F.mode === 'Transporter' && F.pick === 'no' && !F.drop) return toast('Pick how it reaches the transporter', true);
+    if (F.mode === 'Transporter' && F.pick === 'no' && !F.people.length) return toast('Pick who takes it to the transporter', true);
     if (!F.date || F.date < isoDay(0)) return toast('Pick today or a later date', true);
     $('#asgSave').disabled = true;
-    try { S.po.assign = await call('saveAssign', S.token, { bills: poBills(p), po: p.id, party: p.cust, mode: F.mode, people: F.mode === 'Transporter' ? [] : F.people, transporter: F.tr || '', cases: F.mode === 'Transporter' ? F.cases : '', cost: F.mode === 'Transporter' ? F.cost : '', note: F.note || '', value: poVal(p), date: F.date });
-      U.asg = null; toast((F.mode === 'Transporter' ? 'Saved – going by ' + F.tr : 'Assigned to ' + andJoin(F.people)) + ' · deliver ' + delTxt(F.date)); render(); } catch (e) { fail(e); $('#asgSave').disabled = false; }
+    try { S.po.assign = await call('saveAssign', S.token, { bills: poBills(p), po: p.id, party: p.cust, mode: F.mode, people: F.mode === 'Transporter' ? (F.pick === 'no' ? F.people : []) : F.people, pickup: !(F.mode === 'Transporter' && F.pick === 'no'), drop: F.mode === 'Transporter' && F.pick === 'no' ? F.drop : '', transporter: F.tr || '', cases: F.mode === 'Transporter' ? F.cases : '', cost: F.mode === 'Transporter' ? F.cost : '', note: F.note || '', value: poVal(p), date: F.date });
+      U.asg = null; toast((F.mode === 'Transporter' ? 'Saved – going by ' + F.tr + (F.pick === 'no' ? ' · ' + andJoin(F.people) + ' take it there by ' + F.drop : ' (they pick up)') : 'Assigned to ' + andJoin(F.people)) + ' · deliver ' + delTxt(F.date)); render(); } catch (e) { fail(e); $('#asgSave').disabled = false; }
   };
 }
 function openAssign(id) {
   const p = S.po.pos.find((x) => x.id === id), A = S.po.assign || {}, a = poBills(p).map((x) => A[x]).find(Boolean);
   const g = a && a.cost !== '' && a.cost != null ? null : trGuess(p.cust);   /* 17 Dec 2026: cases + cost, filled in from the last transporter delivery to that area */
   S.ui.asg = { id, mode: a ? a.mode : '', people: a ? a.people.slice() : [], tr: a && a.transporter ? a.transporter : (g ? g.tr : ''), note: a ? a.note : '',
-    cases: a && a.cases !== '' && a.cases != null ? a.cases : (g ? g.cases : ''), cost: a && a.cost !== '' && a.cost != null ? a.cost : (g ? g.cost : ''), guess: g ? g.party : '', date: a && a.on && a.on > isoDay(0) ? a.on : isoDay(0) }; S.ui.poMenu = null; render(); window.scrollTo(0, 0);
+    cases: a && a.cases !== '' && a.cases != null ? a.cases : (g ? g.cases : ''), cost: a && a.cost !== '' && a.cost != null ? a.cost : (g ? g.cost : ''), guess: g ? g.party : '', date: a && a.on && a.on > isoDay(0) ? a.on : isoDay(0), pick: a && a.mode === 'Transporter' ? (a.drop ? 'no' : 'yes') : '', drop: a && a.drop ? a.drop : '' }; S.ui.poMenu = null; render(); window.scrollTo(0, 0);
 }
 /* 17 Dec 2026: last transporter delivery to the same shop / area (Portal transporter list). DMart and Avenue Supermarts are the same; the area word decides. */
 function trGuess(cust) {
@@ -1486,13 +1500,13 @@ function mineView() {
   const card = (b) => {
     const nav = MAPS + 'search/?api=1&query=' + encodeURIComponent(b.party + ' Chennai');
     return `<div class="card" style="border:${fresh.includes(b) ? '2px solid var(--blue)' : '1px solid var(--line)'};border-radius:12px;padding:14px">
-      <div class="row"><b style="font-size:17px">${esc(b.party)}</b><span class="tag t-blue">${esc(b.mode)}</span></div>
+      <div class="row"><b style="font-size:17px">${esc(b.party)}</b><span class="tag t-blue">${esc(b.mode === 'Transporter' ? (b.drop || '') + ' → drop at ' + (b.transporter || 'transporter') : b.mode)}</span></div>
       <div class="mut" style="font-size:14px">${esc(b.bill)}${b.value ? ' · ' + inr(b.value) : ''}${b.partner ? ' · with ' + esc(b.partner) : ''}</div>
       ${b.note ? `<div style="background:#FFF6DE;border-radius:8px;padding:8px 10px;font-size:13px;color:#6B4A00;margin-top:8px">Note from ${esc(b.by)}: ${esc(b.note)}</div>` : ''}
       ${b.partnerDone ? `<div style="background:#EAF6EE;border-radius:8px;padding:8px 10px;font-size:13px;color:#1E5A30;margin-top:8px">${esc(b.partnerDone)} has entered this bill${b.photoBy ? ' · 📷 Uploaded by ' + esc(b.photoBy) : ''}. You don't need to upload again.</div>` : ''}
       <a href="${nav}" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;font-weight:600;border:1px solid #9DBEE6;border-radius:10px;padding:10px;margin-top:10px">Navigate to this shop</a>
       ${prev ? '<p class="mut">Preview – only the delivery person can save.</p>' : `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">
-        <button class="btn b-green" data-dvok="${esc(b.bill)}" style="min-height:54px;font-size:17px;border-radius:10px">Delivered</button>
+        <button class="btn b-green" data-dvok="${esc(b.bill)}" style="min-height:54px;font-size:17px;border-radius:10px">${b.mode === 'Transporter' ? 'Handed to transporter' : 'Delivered'}</button>
         <button class="btn b-red" data-dvno="${esc(b.bill)}" style="min-height:54px;font-size:17px;border-radius:10px;border-width:2px">Not delivered</button></div>`}</div>`;
   };
   const doneRow = (b) => {
@@ -1516,7 +1530,7 @@ function mineView() {
       ${b.note ? `<div style="background:#FFF6DE;border-radius:8px;padding:8px 10px;font-size:13px;color:#6B4A00;margin-top:6px">Note from ${esc(b.by)}: ${esc(b.note)}</div>` : ''}
       ${b.partnerDone ? `<div style="background:#EAF6EE;border-radius:8px;padding:8px 10px;font-size:13px;color:#1E5A30;margin-top:6px">${esc(b.partnerDone)} has entered this bill${b.photoBy ? ' · 📷 Uploaded by ' + esc(b.photoBy) : ''}. You don't need to upload again.</div>` : ''}
       ${prev ? '<p class="mut" style="margin:6px 0 0">Preview – only the delivery person can save.</p>' : `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">
-        <button class="btn b-green" data-dvok="${esc(b.bill)}" style="min-height:50px;font-size:16px;border-radius:10px">Delivered</button>
+        <button class="btn b-green" data-dvok="${esc(b.bill)}" style="min-height:50px;font-size:16px;border-radius:10px">${b.mode === 'Transporter' ? 'Handed to transporter' : 'Delivered'}</button>
         <button class="btn b-red" data-dvno="${esc(b.bill)}" style="min-height:50px;font-size:16px;border-radius:10px;border-width:2px">Not delivered</button></div>`}</div>`;
   const shopCard = (g) => { const h = hm[g.k], v = g.bills.reduce((a, b) => a + (b.value || 0), 0), nav = g.lat ? MAPS + 'dir/?api=1&destination=' + g.lat + ',' + g.lng : MAPS + 'search/?api=1&query=' + encodeURIComponent(g.party + ' Chennai');
     return `<div class="fcard" id="fs${esc(g.k)}" style="cursor:default;${h ? 'border-color:#F0B4AC' : ''}">${h ? `<div class="fhold">⏸ On hold: ${esc(h.type)}${h.reason ? ' – ' + esc(h.reason) : ''}</div>` : ''}
@@ -1574,11 +1588,12 @@ bind.mine = () => {
 const PHOTO_TXT = { p1: ['Photo 1 · Delivered bill copy', 'Scan the signed bill copy. More than one page: scan each page, then Done.'], p2: ['Photo 2 · Return', "Take the returned goods with the shop's return note in the same photo. Add a page for each box or note."] };
 function dvView(b) {
   const D = S.ui.dv, head = (t, sub, amber) => `<div style="background:${amber ? '#5A3A00' : 'var(--navy)'};color:#fff;border-radius:12px;padding:12px 14px;margin:12px 0"><div style="display:flex;gap:10px;align-items:center"><button id="dvBack" aria-label="Back" style="background:none;border:0;color:#fff;font-size:24px;line-height:1;padding:4px 8px">‹</button><div><div style="font-size:17px;font-weight:700">${t}</div><div style="font-size:13px;color:#DCE3EE">${sub}</div></div></div></div>`;
-  const sub = esc(b.bill + ' · ' + b.party + (b.value ? ' · ' + inr(b.value) : ''));
-  if (D.scan) return head(PHOTO_TXT[D.step][0], sub, D.step === 'p2') + scanEditor();
+  const sub = esc(b.bill + ' · ' + b.party + (b.value ? ' · ' + inr(b.value) : '') + (b.mode === 'Transporter' ? ' · drop at ' + (b.transporter || 'transporter') : ''));
+  const PT = b.mode === 'Transporter' ? { p1: ['Photo · LR / booking receipt', "Photo of the transporter's LR or booking receipt for this bill."], p2: PHOTO_TXT.p2 } : PHOTO_TXT;   /* 23 Dec 2026 */
+  if (D.scan) return head(PT[D.step][0], sub, D.step === 'p2') + scanEditor();
   if (D.step === 'p1' || D.step === 'p2') {
     const pages = D[D.step], need = D.step === 'p2';
-    return head(PHOTO_TXT[D.step][0], sub, need) + `<div class="card" style="border-radius:12px">
+    return head(PT[D.step][0], sub, need) + `<div class="card" style="border-radius:12px">
       ${D.step === 'p2' ? `<div style="background:#FFF6E8;border:1px solid #E8C48A;border-radius:10px;padding:10px 12px;font-size:13px;color:#6B4A00;margin-bottom:10px">${esc(PHOTO_TXT.p2[1])} This photo is needed – it is saved as its own file (Bill Photos/Returns).</div>` : `<p class="mut" style="margin:0 0 10px">${esc(PHOTO_TXT.p1[1])} Saved as its own file (Bill Photos).</p>`}
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">${pages.map((p, i) => `<div style="position:relative"><img src="data:image/jpeg;base64,${p}" alt="Page ${i + 1}" style="height:110px;border-radius:6px;border:1px solid var(--line)"><button data-pgdel="${i}" aria-label="Remove page ${i + 1}" style="position:absolute;top:2px;right:2px;background:#fff;border:1px solid #C3CBD6;border-radius:50%;width:28px;height:28px">✕</button></div>`).join('')}</div>
       <input type="file" accept="image/*" capture="environment" id="camIn" style="display:none"><input type="file" accept="image/*" multiple id="galIn" style="display:none">
@@ -1627,7 +1642,7 @@ function bindDv() {
     document.querySelectorAll('[data-pgdel]').forEach((x) => (x.onclick = () => { D[D.step].splice(+x.dataset.pgdel, 1); render(); }));
     $('#dvNext').onclick = () => {
       if (!D[D.step].length) return;
-      if (D.step === 'p1') { if (b.partnerDone) return dvSave(b); D.step = 'ret'; return render(); }
+      if (D.step === 'p1') { if (b.partnerDone || b.mode === 'Transporter') return dvSave(b); D.step = 'ret'; return render(); }   /* 23 Dec 2026: no return step for a drop at the transporter */
       dvSave(b);
     };
     return;
@@ -1659,7 +1674,7 @@ function gpsQuick() { return Promise.race([gps(), new Promise((r) => setTimeout(
 async function dvSave(b) {
   const D = S.ui.dv; document.querySelectorAll('#view button').forEach((x) => (x.disabled = true)); toast('Saving…');
   const g = await gpsQuick(), id = 'D' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), t = Date.now(), ret = b.partnerDone ? 'none' : D.ret || 'none';
-  const items = [{ id, seq: t, kind: 'done', bill: b.bill, token: S.token, args: { id, bill: b.bill, party: b.party, value: b.value, vehicle: b.mode, ret, retVal: +D.retVal || 0, oldBill: D.oldBill || '', oldVal: +D.oldVal || 0, clientTime: t, ...g } }];
+  const items = [{ id, seq: t, kind: 'done', bill: b.bill, token: S.token, args: { id, bill: b.bill, party: b.party, value: b.value, vehicle: b.mode === 'Transporter' ? b.drop || '' : b.mode, ret, retVal: +D.retVal || 0, oldBill: D.oldBill || '', oldVal: +D.oldVal || 0, clientTime: t, ...g } }];
   if (D.p1 && D.p1.length) items.push({ id: id + '-P1', seq: t + 1, kind: 'photo', bill: b.bill, token: S.token, entryId: id, target: 'bill', pages: D.p1 });
   if (ret !== 'none' && D.p2 && D.p2.length) items.push({ id: id + '-P2', seq: t + 2, kind: 'photo', bill: b.bill, token: S.token, entryId: id, target: 'return', pages: D.p2 });
   try { for (const it of items) await RQ.put(it); }
