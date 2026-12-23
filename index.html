@@ -1103,6 +1103,7 @@ const poAmm = (p) => /ammana/i.test((p.note || '') + ' ' + (p.cust || ''));
 const poVal = (p) => (p.lite ? +p.val || 0 : (p.lines || []).reduce((a, l) => a + (+l.v || 0), 0));   /* 17 Dec 2026: closed POs come as one line */
 const OWN_STEPS = [['confirm', '1. Not confirmed', 'You approve'], ['open', '2. Stock check', 'You or Saravanan'], ['ready', '3. To bill', 'Kavitha, Visanth, Murugan'], ['billed', '4. To deliver', 'Saravanan'], ['done', '5. Delivered', 'From the Staff app']];
 const OWN_VIEWS = [['all', 'All POs', 'Every PO, search all'], ['expired', 'Expired', 'Last date passed, not delivered'], ['cancelled', 'Cancelled', 'By you or the customer']];
+const ACC_STEPS = [['confirm', 'Not confirmed', 'Waiting for the owner to approve. View only.'], ['open', 'Stock check', 'Approved. Saravanan checks stock and sends for billing. View only.'], ['ready', 'To bill', 'Sent for billing. Bill these from the To bill tab.'], ['billed', 'To deliver', 'Billed, waiting for delivery. Saravanan assigns each bill.'], ['done', 'Delivered', 'Delivered – marked from the delivery entry.']];   /* 23 Dec 2026 (owner): accounts see every stage, view only */
 const OFF_STEPS = [['open', 'Stock check', 'Approved by the owner. Check stock and send each PO for billing.'], ['billed', 'To deliver', 'Billed by Accounts. Assign each bill: how it goes and who goes (1 or 2 people).'], ['done', 'Delivered', 'Marked from the delivery entry (Route app or Staff app).']];
 const PO_SORT = [['upd', 'Latest updated'], ['exp', 'Expiring soonest'], ['wait', 'Waiting longest'], ['new', 'Newest PO date'], ['val', 'Highest value'], ['az', 'Customer A–Z']];
 const PO_CHIPS = [['', 'All'], ['qc', 'Quick commerce'], ['mt', 'Modern trade'], ['ssl', 'SSL'], ['amm', 'Ammana']];
@@ -1127,14 +1128,14 @@ function poView() {
   if (U.poSel) return poDetail();
   const t = D.today;
   if (!own) {
-    const STEPS = role === 'accounts' ? OFF_STEPS.filter((x) => x[0] !== 'open') : OFF_STEPS, f = STEPS.some((x) => x[0] === U.poF) ? U.poF : STEPS[0][0], step = STEPS.find((x) => x[0] === f);   /* 22 Dec 2026 (owner): accounts see only To deliver and Delivered, view only */
+    const STEPS = role === 'accounts' ? ACC_STEPS : OFF_STEPS, f = STEPS.some((x) => x[0] === U.poF) ? U.poF : STEPS[0][0], step = STEPS.find((x) => x[0] === f);   /* 22 Dec 2026 (owner): accounts see only To deliver and Delivered, view only */
     const q = (U.poQ || '').trim().toLowerCase(), hit = (p) => !q || (p.cust + ' ' + (p.no || '') + ' ' + (p.bill || '') + ' ' + p.lines.map((l) => l.p).join(' ')).toLowerCase().indexOf(q) >= 0;   /* 19 Dec 2026: search for Saravanan */
     const list = D.pos.filter((p) => poIn(p, f, t) && hit(p)).sort(f === 'done' ? poSortFn('upd') : poSortFn('exp'));
-    return `<div class="grid" style="grid-template-columns:repeat(${STEPS.length},minmax(0,1fr));gap:8px;margin-bottom:12px">${STEPS.map(([k, l]) => { const n = D.pos.filter((p) => poIn(p, k, t) && hit(p)).length, on = f === k;
+    return `<div class="grid" style="grid-template-columns:${STEPS.length > 3 ? 'repeat(auto-fit,minmax(92px,1fr))' : 'repeat(' + STEPS.length + ',minmax(0,1fr))'};gap:8px;margin-bottom:12px">${STEPS.map(([k, l]) => { const n = D.pos.filter((p) => poIn(p, k, t) && hit(p)).length, on = f === k;
         return `<button data-pof="${k}" style="min-height:64px;border-radius:8px;border:${on ? '0' : '1px solid var(--line)'};background:${on ? 'var(--navy)' : '#fff'};color:${on ? '#fff' : 'var(--ink)'};padding:8px 6px"><div style="font-size:22px;font-weight:700">${n}</div><div style="font-size:13px">${l}</div></button>`; }).join('')}</div>
       <div style="position:relative;margin-bottom:12px"><input id="poQ" type="search" value="${esc(U.poQ || '')}" placeholder="🔍 Search shop, PO no, bill no or item" aria-label="Search POs" autocomplete="off" style="width:100%;min-height:48px;border-radius:10px;font-size:16px"></div>
       ${q ? `<p class="mut" style="margin:-4px 0 10px">Showing POs that match "${esc(U.poQ.trim())}". The numbers on the boxes above count only matches. <button class="link" id="poQx">Clear search</button></p>` : ''}
-      <div class="card"><p class="mut" style="margin:0 0 6px">${role === 'accounts' ? (f === 'billed' ? 'Billed, waiting for delivery. Saravanan assigns each bill.' : 'Delivered – marked from the delivery entry.') : step[2]}</p>
+      <div class="card"><p class="mut" style="margin:0 0 6px">${step[2]}</p>
       ${list.map((p) => `<button data-po="${esc(p.id)}" style="display:block;width:100%;text-align:left;background:#fff;border:1px solid ${p.last && poLeft(p, t) !== null && poLeft(p, t) <= 0 && poPending(p) ? '#D9A39C' : 'var(--line)'};border-radius:8px;padding:12px;margin-top:8px;color:var(--ink);font:inherit">
         <div class="row"><b style="font-size:15px">${esc(p.cust)}</b>${poLeftTag(p, t) || `<span class="tag ${PO_ST[p.st][1]}">${PO_ST[p.st][0]}</span>`}</div>
         <div class="mut">${esc(p.no || 'No PO no')} · ${p.lines.length} item${p.lines.length === 1 ? '' : 's'}${poVal(p) ? ' · ' + inr(poVal(p)) : ''}${p.bill ? ' · bill ' + esc(p.bill) : ''}${poAmm(p) ? ' · bill from Ammana' : ''}${poStkSum(p)}</div></button>${f === 'billed' ? asgStrip(p) : ''}`).join('') || (q ? '<p class="mut">No PO here matches your search. Try another box above.</p>' : '<p class="mut">Nothing here.</p>')}</div>`;
@@ -1205,7 +1206,7 @@ function poDetail() {
     if (!p.loading) { p.loading = 1; call('poOne', S.token, p.id).then((x) => { Object.assign(p, x, { lite: 0, loading: 0 }); render(); }).catch((e) => { p.loading = 0; fail(e); }); }
     return `<button class="btn b-plain" id="poBackL" style="margin-bottom:10px">← POs</button><div class="card"><h2 style="margin:0 0 4px">${esc(p.cust)}</h2><p class="mut" style="margin:0">PO ${esc(p.no || p.id)} · ${p.nl || ''} items · ${inr(p.val || 0)}</p><p class="mut">Loading the items…</p></div>`;
   }
-  const ed = D.canEdit, A = [], dec = S.data.me.role === 'owner', stk = ['owner', 'office'].indexOf(S.data.me.role) >= 0;
+  const ed = D.canEdit && (S.data.me.role !== 'accounts' || (S.ui.fromReady && p.st === 'ready')), A = [], dec = S.data.me.role === 'owner',   /* 23 Dec 2026 (owner): accounts view only in POs; Billed only when opened from To bill */ stk = ['owner', 'office'].indexOf(S.data.me.role) >= 0;
   if (ed) {
     if (dec && (p.st === 'confirm' || p.st === 'hold')) A.push('<button class="btn b-green" data-act="confirm">Approve PO</button>');
     if (dec && p.st === 'confirm') A.push('<button class="btn b-plain" data-act="hold">Hold</button>');
