@@ -126,6 +126,68 @@ function call(fn, ...args) {
 }
 function offBar() { let b = document.getElementById('offbar'); if (!S.offline) { if (b) b.remove(); return; } if (!b) { b = document.createElement('div'); b.id = 'offbar'; b.style.cssText = 'position:sticky;top:0;z-index:8;background:#FFF2D9;color:#8A5300;font-size:13px;font-weight:600;padding:8px 14px;text-align:center'; document.body.prepend(b); } b.textContent = 'No network – showing what was saved on ' + S.offline + '. Changes need the internet.'; }
 window.addEventListener('online', () => { if (S.offline && S.token) { S.offline = false; offBar(); load(); } });
+/* ---------- 24 Dec 2026 (owner): task alerts with sound + voice (Check stock / Assign delivery) ---------- */
+const AL = { ctx: null };
+const alOn = (k) => { try { return localStorage.getItem(k) !== '0'; } catch (e) { return true; } };
+function alBeep(kind) {
+  if (!alOn('alSound')) return;
+  try { const C = AL.ctx || (AL.ctx = new (window.AudioContext || window.webkitAudioContext)()); C.resume && C.resume();
+    const seq = kind === 'assign' ? [[660, 0], [990, 0.25]] : [[880, 0]];
+    seq.forEach(([f, t]) => { const o = C.createOscillator(), g = C.createGain(), t0 = C.currentTime + t; o.type = 'sine'; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.5, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.4);
+      o.connect(g); g.connect(C.destination); o.start(t0); o.stop(t0 + 0.45); }); } catch (e) {}
+  try { navigator.vibrate && navigator.vibrate(kind === 'assign' ? [180, 120, 180] : [250]); } catch (e) {}
+}
+function alSay(txt) { if (!alOn('alVoice') || !window.speechSynthesis) return; try { const u = new SpeechSynthesisUtterance(txt); u.lang = 'en-IN'; u.rate = 0.95; speechSynthesis.speak(u); } catch (e) {} }
+document.addEventListener('pointerdown', () => { try { (AL.ctx || (AL.ctx = new (window.AudioContext || window.webkitAudioContext)())).resume(); } catch (e) {} }, { passive: true });
+function alOpen(a) { const b = document.getElementById('alBox'); if (b) b.remove(); S.tab = 'pos'; S.ui.poSel = a.po; S.ui.poMenu = null; render(); window.scrollTo(0, 0); }
+function alBanner(list) {
+  let b = document.getElementById('alBan'); if (b) b.remove();
+  b = document.createElement('div'); b.id = 'alBan';
+  b.style.cssText = 'position:fixed;left:10px;right:10px;top:10px;z-index:9999;background:#fff;border:2px solid #1E3A5F;border-radius:14px;padding:12px 14px;box-shadow:0 8px 28px rgba(0,0,0,.25);font-size:15.5px';
+  const one = list.length === 1 ? list[0] : null;
+  b.innerHTML = one ? `<div style="font-weight:800;font-size:17px">${one.kind === 'assign' ? '🚚' : '📦'} ${esc(one.t)}</div><div style="margin:3px 0 8px">${esc(one.d)}</div><div style="display:flex;gap:8px"><button class="btn b-blue" id="alGo">Open</button><button class="btn b-plain" id="alX">Later</button></div>`
+    : `<div style="font-weight:800;font-size:17px">🔔 ${list.length} new tasks</div><div style="margin:3px 0 8px">${list.filter((a) => a.kind === 'check').length} to check stock · ${list.filter((a) => a.kind === 'assign').length} to assign delivery</div><div style="display:flex;gap:8px"><button class="btn b-blue" id="alGo">See all</button><button class="btn b-plain" id="alX">Later</button></div>`;
+  document.body.appendChild(b);
+  b.querySelector('#alGo').onclick = () => { b.remove(); one ? alOpen(one) : alPanel(); };
+  b.querySelector('#alX').onclick = () => b.remove();
+  setTimeout(() => { if (b.isConnected) b.remove(); }, 20000);
+}
+function alPanel() {
+  let b = document.getElementById('alBox'); if (b) { b.remove(); return; }
+  const L = S.al || [];
+  b = document.createElement('div'); b.id = 'alBox';
+  b.style.cssText = 'position:fixed;inset:0;z-index:9998;background:rgba(0,0,0,.35);display:flex;justify-content:center;align-items:flex-start;padding:60px 10px 10px';
+  const row = (a, i) => `<button data-al="${i}" style="display:block;width:100%;text-align:left;background:#fff;border:1px solid #D8DEE6;border-radius:12px;padding:11px 12px;margin:0 0 8px;font:inherit;cursor:pointer"><b>${a.kind === 'assign' ? '🚚' : '📦'} ${esc(a.t)}</b><div class="mut" style="font-size:14px">${esc(a.d)}</div></button>`;
+  b.innerHTML = `<div style="background:#F4F6F9;border-radius:16px;max-width:520px;width:100%;max-height:80vh;overflow:auto;padding:14px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><b style="font-size:18px">Tasks for you (${L.length})</b><button class="btn b-plain" id="alC">Close</button></div>
+    ${L.length ? '<div class="mut" style="font-size:13px;margin:4px 0">📦 Check stock</div>' + L.map((a, i) => a.kind === 'check' ? row(a, i) : '').join('') + '<div class="mut" style="font-size:13px;margin:8px 0 4px">🚚 Assign delivery</div>' + L.map((a, i) => a.kind === 'assign' ? row(a, i) : '').join('') : '<p class="mut">Nothing waiting. 👍</p>'}
+    <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:14px"><label><input type="checkbox" id="alS" ${alOn('alSound') ? 'checked' : ''}> Sound</label><label><input type="checkbox" id="alV" ${alOn('alVoice') ? 'checked' : ''}> Voice</label><button class="btn b-plain" id="alT">▶ Test sound</button></div></div>`;
+  document.body.appendChild(b);
+  b.onclick = (e) => { if (e.target === b) b.remove(); };
+  b.querySelector('#alC').onclick = () => b.remove();
+  b.querySelectorAll('[data-al]').forEach((x) => (x.onclick = () => alOpen(L[+x.dataset.al])));
+  b.querySelector('#alS').onchange = (e) => { try { localStorage.setItem('alSound', e.target.checked ? '1' : '0'); } catch (x) {} };
+  b.querySelector('#alV').onchange = (e) => { try { localStorage.setItem('alVoice', e.target.checked ? '1' : '0'); } catch (x) {} };
+  b.querySelector('#alT').onclick = () => { alBeep('check'); setTimeout(() => alBeep('assign'), 900); setTimeout(() => alSay('Check stock for Krishna Chocolate'), 1800); };
+}
+function alPoll() {
+  if (!S.data || !S.token || ['owner', 'office'].indexOf(S.data.me.role) < 0 || S.data.me.previewBy || document.visibilityState !== 'visible' || navigator.onLine === false) return;
+  call('myAlerts', S.token).then((L) => {
+    L = L || []; const was = (S.al || []).length; S.al = L;
+    let seen = {}; try { seen = JSON.parse(localStorage.getItem('alSeen') || '{}'); } catch (e) {}
+    const fresh = L.filter((a) => !seen[a.id]);
+    if (fresh.length) {
+      alBeep(fresh.some((a) => a.kind === 'assign') ? 'assign' : 'check');
+      if (fresh.length === 1) alSay(fresh[0].say); else alSay('You have ' + fresh.length + ' new tasks. ' + fresh.filter((a) => a.kind === 'check').length + ' to check stock, ' + fresh.filter((a) => a.kind === 'assign').length + ' to assign delivery.');
+      alBanner(fresh);
+      const keep = {}; L.forEach((a) => { keep[a.id] = seen[a.id] || Date.now(); }); try { localStorage.setItem('alSeen', JSON.stringify(keep)); } catch (e) {}
+    }
+    if (was !== L.length && !document.getElementById('alBox')) { const bt = document.getElementById('bell'); if (bt) bt.innerHTML = '🔔' + (L.length ? ` <b style="background:#C92A2A;color:#fff;border-radius:999px;padding:0 7px">${L.length}</b>` : ''); }
+  }).catch(() => {});
+}
+setInterval(alPoll, 60000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(alPoll, 1500); });
 function toast(msg, bad) { const t = $('#toast'); t.textContent = msg; t.className = 'toast' + (bad ? ' err' : ''); t.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => (t.style.display = 'none'), bad ? 6000 : 3500); }
 function fail(e) { toast((e && e.message) || String(e), true); if (/log in again/i.test(String(e && e.message))) logout(); }
 function gps() {
@@ -175,7 +237,7 @@ function updBar(on) { let b = document.getElementById('updbar'); if (!on) { if (
 async function load() {
   const old = !S.data && savedRead('boot', [S.token, S.as]);
   if (old && old.me) { S.data = old; S.tab = S.tab || defaultTab(); render(); updBar(true); }
-  try { const d = await call('boot', S.token, S.as); S.data = d; S.tab = S.tab || defaultTab(); if (!old || !typing()) render(); } catch (e) { fail(e); }
+  try { const d = await call('boot', S.token, S.as); S.data = d; S.tab = S.tab || defaultTab(); if (!old || !typing()) render(); setTimeout(alPoll, 1500); } catch (e) { fail(e); }
   updBar(false);
 }
 function defaultTab() { const r = S.data.me.role; return r === 'owner' ? 'board' : r === 'office' ? 'pos' : r === 'delivery' ? 'mine' : r === 'orders' ? 'plan' : r === 'accounts' ? 'ready' : 'none'; }
@@ -192,9 +254,10 @@ function render() {
   const showTop = !fk || !hero || me.previewBy;
   const foot = fk ? `<div class="ffoot">${!me.previewBy ? '<button data-tabgo="newpo">+ New order (photo)</button>' : ''}${showTop ? '' : '<button id="ref">↻ Refresh</button><button id="out">Log out</button>'}</div>` : '';
   app.innerHTML = `${showTop ? `<div class="top${fk ? ' field' : ''}" style="${fk ? 'background:' + FC[fk] : ''}"><div><b>SSL Route</b> <span class="sub">${esc(me.name)} · ${esc(me.role)}${me.previewBy ? ' (preview)' : ''}</span> ${d.testMode ? '<span class="badge">TEST MODE</span>' : ''}</div>
-    <div style="display:flex;gap:6px;align-items:center">${prev}${me.role === 'owner' && !me.previewBy ? '<button id="pinb">Change PIN</button>' : ''}<button id="ref">Refresh</button><button id="out">Log out</button></div></div>` : ''}
+    <div style="display:flex;gap:6px;align-items:center">${['owner', 'office'].indexOf(me.role) >= 0 && !me.previewBy ? `<button id="bell" aria-label="Tasks for you" style="position:relative">🔔${(S.al || []).length ? ` <b style="background:#C92A2A;color:#fff;border-radius:999px;padding:0 7px">${S.al.length}</b>` : ''}</button>` : ''}${prev}${me.role === 'owner' && !me.previewBy ? '<button id="pinb">Change PIN</button>' : ''}<button id="ref">Refresh</button><button id="out">Log out</button></div></div>` : ''}
     <div class="wrap${fk === 'orders' ? ' fwrap' : ''}${fk ? ' fphone' : ''}">${fk === 'orders' ? `<nav class="fbot">${tabs.map(([k, l]) => `<button class="${(S.tab === k || (S.tab === 'newpo' && k === 'plan')) ? 'on' : ''}" data-tab="${k}">${l}</button>`).join('')}</nav>` : ''}${fk === 'delivery' || (fk && fk !== 'orders') ? (S.tab !== 'mine' ? '<button class="btn b-plain" data-tab="mine" style="margin:12px 0">‹ My bills</button>' : '') : ''}${!fk && tabs.length > 1 ? `<div class="tabs">${tabs.map(([k, l]) => `<button class="pill ${S.tab === k ? 'on' : ''}" data-tab="${k}">${l}</button>`).join('')}</div>` : ''}<div id="view"></div>${hero ? foot : ''}</div>`;
-  $('#out').onclick = logout; if ($('#pinb')) $('#pinb').onclick = pinDialog; $('#ref').onclick = () => { toast('Refreshing…'); if (me.role === 'delivery' || me.role === 'orders') qSync(); S.po = null; S.rb = null; S.sav = null; S.odues = null; S.ui.obills = null; S.ins = null; S.insK = null; S.trans = null; S.sales = null; load(); };
+  $('#out').onclick = logout; if ($('#pinb')) $('#pinb').onclick = pinDialog; if ($('#bell')) $('#bell').onclick = () => alPanel();
+  $('#ref').onclick = () => { toast('Refreshing…'); if (me.role === 'delivery' || me.role === 'orders') qSync(); S.po = null; S.rb = null; S.sav = null; S.odues = null; S.ui.obills = null; S.ins = null; S.insK = null; S.trans = null; S.sales = null; load(); };
   if ($('#as')) $('#as').onchange = (e) => { S.as = e.target.value; S.tab = ''; S.ui = {}; S.data = null; S.po = null; S.rb = null; render(); load(); };
   app.querySelectorAll('[data-tab]').forEach((b) => (b.onclick = () => { S.tab = b.dataset.tab; render(); }));
   const V = { week: weekView, dues: duesView, dpos: dposView, today: ownerToday, holds: ownerHolds, ranking: ownerRanking, dispatch: dispatchView, trips: tripsView, plan: planView, pos: poView, ready: readyView, newpo: newpoView, board: ownerBoard, desk: officeDesk, savings: savingsView, odues: oduesView, insights: insightsView, trans: transView, mine: mineView }[S.tab];
