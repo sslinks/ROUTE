@@ -198,7 +198,8 @@ function render() {
   if ($('#as')) $('#as').onchange = (e) => { S.as = e.target.value; S.tab = ''; S.ui = {}; S.data = null; S.po = null; S.rb = null; render(); load(); };
   app.querySelectorAll('[data-tab]').forEach((b) => (b.onclick = () => { S.tab = b.dataset.tab; render(); }));
   const V = { week: weekView, dues: duesView, dpos: dposView, today: ownerToday, holds: ownerHolds, ranking: ownerRanking, dispatch: dispatchView, trips: tripsView, plan: planView, pos: poView, ready: readyView, newpo: newpoView, board: ownerBoard, desk: officeDesk, savings: savingsView, odues: oduesView, insights: insightsView, trans: transView, mine: mineView }[S.tab];
-  $('#view').innerHTML = V ? ((S.tab === 'dispatch' || S.tab === 'today') && S.data.poCheck ? poCheckCard() : '') + V() : '<div class="card">This app is for owner, office, delivery and orders staff.</div>';
+  const hs = me.role !== 'owner' && !S.ui.dv && S.ui.sel == null && !S.ui.asg && !S.ui.poSel ? holdsStrip() : '';   /* 23 Dec 2026 */
+  $('#view').innerHTML = V ? hs + ((S.tab === 'dispatch' || S.tab === 'today') && S.data.poCheck ? poCheckCard() : '') + V() : '<div class="card">This app is for owner, office, delivery and orders staff.</div>';
   (bind[S.tab] || (() => {}))();
   app.querySelectorAll('[data-tabgo]').forEach((x) => (x.onclick = () => { S.tab = x.dataset.tabgo; render(); window.scrollTo(0, 0); }));
   if ($('.wrap')) $('.wrap').style.maxWidth = S.tab === 'board' ? '1600px' : '';
@@ -719,6 +720,12 @@ function fieldNotesCard() {
 function bindNotes() {
   document.querySelectorAll('[data-ndone]').forEach((b) => (b.onclick = async () => { b.disabled = true; try { S.data.fnotes = await call('noteDone', S.token, +b.dataset.ndone); toast('Marked done'); render(); } catch (e) { fail(e); b.disabled = false; } }));
 }
+/* 23 Dec 2026 (owner): everyone sees which shops are on hold and why (tap to open) */
+function holdsStrip() {
+  const H = (S.data && S.data.holds) || []; if (!H.length) return '';
+  return `<details class="card" style="border-color:#F0B4AC;background:#FFF8F7;padding:10px 14px"><summary style="cursor:pointer;font-weight:700;color:#A32617;font-size:15px">⏸ ${H.length} shop${H.length > 1 ? 's' : ''} on hold – tap to see why</summary>
+    ${H.map((h) => `<div style="border-top:1px solid #F3D1CB;padding:8px 0;margin-top:6px"><b>${esc(h.party)}</b> <span class="tag t-bad">${esc(h.type)}</span><div style="font-size:14.5px;margin-top:2px">${esc(h.reason || '')}</div><div class="mut" style="font-size:12px">Since ${esc(h.since)} · ${esc(h.by)}</div></div>`).join('')}</details>`;
+}
 function myNoteList(party) { return ((S.data.myNotes || {})[String(party || '').toLowerCase().replace(/[^a-z0-9]/g, '')] || []); }
 function ownerBoard() {
   const d = S.data, o = d.owner, k = o.kpi, C = d.poCheck, D = d.dispatch || { shops: [] }, M = o.money || { total: 0, cash: 0, cheque: 0, upi: 0, other: 0, n: 0, rows: [] }, O = o.os, B = o.busy;
@@ -1115,6 +1122,8 @@ async function poLoad() {
 const PO_KIND = (c) => /zepto|kirana ?kart|blink|swiggy|instamart|bigbasket|innovative retail/i.test(c) ? 'qc' : /d ?mart|avenue super|kpn|pothys|lu ?lu|jeyachandran|jeyarama|apollo|paarr|kaleesuwari|saravana|wonderla/i.test(c) ? 'mt' : 'gt';
 /* 23 Dec 2026 (owner): a PO mailed from Ammana's email is NOT always billed from Ammana. Company = the bill (GST- = Ammana, SSL- = SSL);
    before billing: any item matched to an SSL Busy item = SSL; Perfetti items (Alpenliebe, Happydent ...) = Ammana. Mogu Mogu is always SSL. */
+/* 24 Dec 2026: one PO billed from both companies, e.g. "SSL-9720, GST-2560" */
+const poMix = (p) => /GST-/i.test(String(p.bill || '')) && /SSL-/i.test(String(p.bill || ''));
 const AMM_ITEM = /alpenliebe|happydent|chupa\s*chups|mentos|fruit+ella|cent(re|er)\s*fresh|big\s*babol|marbels/i;
 const poAmm = (p) => { const b = String(p.bill || ''); if (/GST-/i.test(b)) return true; if (/SSL-/i.test(b)) return false;
   const L = (p.lines || []).filter(Boolean); if (L.some((l) => l.bi || /mogu/i.test(l.p || ''))) return false; return L.some((l) => AMM_ITEM.test(l.p || '')); };
@@ -1156,10 +1165,10 @@ function poView() {
       <div class="card"><p class="mut" style="margin:0 0 6px">${step[2]}</p>
       ${list.map((p) => `<button data-po="${esc(p.id)}" style="display:block;width:100%;text-align:left;background:#fff;border:1px solid ${p.last && poLeft(p, t) !== null && poLeft(p, t) <= 0 && poPending(p) ? '#D9A39C' : 'var(--line)'};border-radius:8px;padding:12px;margin-top:8px;color:var(--ink);font:inherit">
         <div class="row"><b style="font-size:15px">${esc(p.cust)}</b>${poLeftTag(p, t) || `<span class="tag ${PO_ST[p.st][1]}">${PO_ST[p.st][0]}</span>`}</div>
-        <div class="mut">${esc(p.no || 'No PO no')} · ${p.lines.length} item${p.lines.length === 1 ? '' : 's'}${poVal(p) ? ' · ' + inr(poVal(p)) : ''}${p.bill ? ' · bill ' + esc(p.bill) : ''}${poAmm(p) ? ' · bill from Ammana' : ''}${poStkSum(p)}</div></button>${f === 'billed' ? asgStrip(p) : ''}`).join('') || (q ? '<p class="mut">No PO here matches your search. Try another box above.</p>' : '<p class="mut">Nothing here.</p>')}</div>`;
+        <div class="mut">${esc(p.no || 'No PO no')} · ${p.lines.length} item${p.lines.length === 1 ? '' : 's'}${poVal(p) ? ' · ' + inr(poVal(p)) : ''}${p.bill ? ' · bill ' + esc(p.bill) : ''}${poMix(p) ? ' · bills from SSL + Ammana' : poAmm(p) ? ' · bill from Ammana' : ''}${poStkSum(p)}</div></button>${f === 'billed' ? asgStrip(p) : ''}`).join('') || (q ? '<p class="mut">No PO here matches your search. Try another box above.</p>' : '<p class="mut">Nothing here.</p>')}</div>`;
   }
   const f = U.poF || 'confirm', q = (U.poQ || '').toLowerCase(), ch = U.poChip || '', srt = U.poSort || 'upd';
-  const chipOk = (p) => !ch || (ch === 'amm' ? poAmm(p) : ch === 'ssl' ? !poAmm(p) : PO_KIND(p.cust) === ch);
+  const chipOk = (p) => !ch || (ch === 'amm' ? poAmm(p) || poMix(p) : ch === 'ssl' ? !poAmm(p) || poMix(p) : PO_KIND(p.cust) === ch);
   const list = D.pos.filter((p) => poIn(p, f, t) && chipOk(p) && (!q || (p.cust + ' ' + p.no + ' ' + p.bill).toLowerCase().indexOf(q) >= 0)).sort(poSortFn(srt));
   const tileB = (k, l, sub, dash) => { const n = D.pos.filter((p) => poIn(p, k, t)).length, on = f === k;
     return `<button data-pof="${k}" style="text-align:left;min-height:84px;border-radius:8px;padding:10px 12px;background:${dash ? '#F8FAFC' : '#fff'};border:${on ? '2px solid var(--navy)' : (dash ? '1px dashed #C3CBD6' : '1px solid var(--line)')};color:var(--ink)">
@@ -1178,7 +1187,7 @@ function poView() {
       ${list.map((p) => `<div style="position:relative;display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-top:1px solid #EEF1F5;padding:10px 0">
         <button data-po="${esc(p.id)}" style="flex:1 1 300px;text-align:left;background:none;border:0;padding:0;color:var(--ink);font:inherit">
           <div><b>${esc(p.cust)}</b> ${f === 'all' ? `<span class="tag ${PO_ST[p.st][1]}">${PO_ST[p.st][0]}</span>` : ''}</div>
-          <div class="mut">${esc(p.no || 'No PO no')} · ${esc(p.by || p.src)} · ${p.lines.length} item${p.lines.length === 1 ? '' : 's'}${poVal(p) ? ' · ' + inr(poVal(p)) : ''}${p.bill ? ' · bill ' + esc(p.bill) : ''}${poAmm(p) ? ' · Ammana' : ''}${poStkSum(p)}</div></button>
+          <div class="mut">${esc(p.no || 'No PO no')} · ${esc(p.by || p.src)} · ${p.lines.length} item${p.lines.length === 1 ? '' : 's'}${poVal(p) ? ' · ' + inr(poVal(p)) : ''}${p.bill ? ' · bill ' + esc(p.bill) : ''}${poMix(p) ? ' · SSL + Ammana' : poAmm(p) ? ' · Ammana' : ''}${poStkSum(p)}</div></button>
         <span style="min-width:110px">${poLeftTag(p, t) || '<span class="mut">' + (p.last ? dd(p.last) : 'No expiry date') + '</span>'}</span>
         <span style="display:flex;gap:6px">${p.st === 'confirm' ? `<button class="btn b-green" data-appr="${esc(p.id)}" style="min-height:40px">Approve</button>` : ''}<button class="btn b-plain" data-more="${esc(p.id)}" style="min-height:40px" aria-haspopup="menu">More ▾</button></span>
         ${U.poMenu === p.id ? poMenu(p) : ''}${f === 'billed' ? '<div style="flex-basis:100%">' + asgStrip(p) + '</div>' : ''}</div>`).join('') || '<p class="mut">No POs here.</p>'}</div>`;
@@ -1229,7 +1238,7 @@ function poDetail() {
     if (dec && (p.st === 'confirm' || p.st === 'hold')) A.push('<button class="btn b-green" data-act="confirm">Approve PO</button>');
     if (dec && p.st === 'confirm') A.push('<button class="btn b-plain" data-act="hold">Hold</button>');
     if (stk && p.st === 'open') A.push('<button class="btn b-green" id="poStockBtn">Check stock &amp; send for billing</button>');
-    if (p.st === 'ready') A.push('<div style="display:flex;gap:6px;flex:1 1 260px"><input id="poBill" placeholder="Bill no, e.g. SSL-9540" aria-label="Bill number" style="flex:1;min-height:48px"><button class="btn b-blue" data-act="billed">Billed</button></div>');
+    if (p.st === 'ready') A.push('<div style="display:flex;gap:6px;flex:1 1 260px"><input id="poBill" placeholder="Bill no, e.g. SSL-9540 or SSL-9540, GST-2560" aria-label="Bill number" style="flex:1;min-height:48px"><button class="btn b-blue" data-act="billed">Billed</button></div>');
     if (stk && ['billed', 'delivered'].indexOf(p.st) >= 0) A.push('<div style="display:flex;gap:6px;flex:1 1 260px"><input id="poShort" placeholder="What is short, e.g. Yan Yan 20 units" aria-label="Short items" style="flex:1;min-height:48px"><button class="btn b-plain" data-act="part">Part delivered</button></div>');
     if (dec && ['open', 'ready', 'billed'].indexOf(p.st) >= 0) A.push('<button class="btn b-plain" data-act="hold">Put on hold</button>');
     if (dec && (poPending(p) || p.st === 'expired')) A.push(`<div style="display:flex;gap:6px"><input id="poExt" type="date" value="${esc(p.last)}" aria-label="New last date" style="min-height:48px"><button class="btn b-plain" data-act="extend">Move last date</button></div>`);
