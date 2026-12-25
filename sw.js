@@ -1,6 +1,6 @@
 /* SSL Route – background worker: opens the app without network. Server calls (script.google.com) are never cached here;
    the app itself keeps the last loaded screens on the phone. Bump CACHE when the app files change. */
-var CACHE = 'ssl-route-v23';
+var CACHE = 'ssl-route-v24';
 var SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(SHELL); }).then(function () { return self.skipWaiting(); }));

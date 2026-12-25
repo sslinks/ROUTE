@@ -331,8 +331,10 @@ bind.ready = () => {
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(() => { toast('Copied ' + p.lines.length + ' lines: item, pcs, rate'); show(); }, show); else show();
   }));
   document.querySelectorAll('[data-rbdone]').forEach((b) => (b.onclick = () => {
-    const id = b.dataset.rbdone, inp = document.querySelector('[data-rbbill="' + id + '"]'), v = String((inp && inp.value) || '').trim().toUpperCase();
-    if (!/^[A-Z]{2,5}-?\d{2,6}$/.test(v)) { toast('Type the bill number, e.g. SSL-9601', true); if (inp) inp.focus(); return; }
+    let id = b.dataset.rbdone, inp = document.querySelector('[data-rbbill="' + id + '"]'), v = String((inp && inp.value) || '').trim().toUpperCase();
+    /* 25 Dec 2026 (owner): one PO can have bills from both companies - "SSL-9726, GST-2554" */
+    const parts = v.split(/[,\s\/&+]+/).filter(Boolean); if (parts.length) v = parts.join(', ');
+    if (!parts.length || !parts.every((x) => /^[A-Z]{2,5}-?\d{2,6}$/.test(x))) { toast('Type the bill number, e.g. SSL-9601 or SSL-9601, GST-2554', true); if (inp) inp.focus(); return; }
     b.disabled = true; toast('Saving bill ' + v + '…');
     call('poAction', S.token, id, 'billed', v).then((d) => { S.po = d; S.rb = null; toast('PO marked billed: ' + v); render(); }).catch((e) => { b.disabled = false; fail(e); });
   }));
