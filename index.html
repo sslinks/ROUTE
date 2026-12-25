@@ -1302,7 +1302,9 @@ function poDetail() {
     if (dec && p.st === 'confirm') A.push('<button class="btn b-plain" data-act="hold">Hold</button>');
     if (stk && p.st === 'open') A.push('<button class="btn b-green" id="poStockBtn">Check stock &amp; send for billing</button>');
     if (p.st === 'ready') A.push('<div style="display:flex;gap:6px;flex:1 1 260px"><input id="poBill" placeholder="Bill no, e.g. SSL-9540 or SSL-9540, GST-2560" aria-label="Bill number" style="flex:1;min-height:48px"><button class="btn b-blue" data-act="billed">Billed</button></div>');
-    if (stk && ['billed', 'delivered'].indexOf(p.st) >= 0) A.push('<div style="display:flex;gap:6px;flex:1 1 260px"><input id="poShort" placeholder="What is short, e.g. Yan Yan 20 units" aria-label="Short items" style="flex:1;min-height:48px"><button class="btn b-plain" data-act="part">Part delivered</button></div>');
+    /* 25 Dec 2026 (owner): no "Part delivered" / "Billed less" buttons - a short delivery shows in the Delivery tab of the Work Information Portal */
+    /* 25 Dec 2026 (owner): a bill number typed wrong can be corrected (status stays the same) */
+    if (stk && p.bill && ['billed', 'part', 'delivered'].indexOf(p.st) >= 0) A.push(`<div style="display:flex;gap:6px;flex:1 1 260px"><input id="poBillFix" value="${esc(p.bill)}" aria-label="Correct bill number" style="flex:1;min-height:48px"><button class="btn b-plain" data-act="billno">Change bill no</button></div>`);
     if (dec && ['open', 'ready', 'billed'].indexOf(p.st) >= 0) A.push('<button class="btn b-plain" data-act="hold">Put on hold</button>');
     if (dec && (poPending(p) || p.st === 'expired')) A.push(`<div style="display:flex;gap:6px"><input id="poExt" type="date" value="${esc(p.last)}" aria-label="New last date" style="min-height:48px"><button class="btn b-plain" data-act="extend">Move last date</button></div>`);
     if (dec && (poPending(p) || p.st === 'expired')) A.push('<button class="btn b-red" data-act="cancel">Cancel PO</button>');
@@ -1384,8 +1386,15 @@ bind.pos = () => {
       $('#poClear').onclick = async (e) => { e.target.disabled = true; try { S.po = await call('poAction', S.token, U.poSel, 'clear', JSON.stringify(K.q)); U.poStock = null; toast('Sent for billing'); render(); } catch (er) { fail(er); e.target.disabled = false; } };
     }
     document.querySelectorAll('[data-act]').forEach((b) => (b.onclick = async () => {
-      const a = b.dataset.act, val = a === 'billed' ? $('#poBill').value : a === 'part' ? $('#poShort').value : a === 'extend' ? $('#poExt').value : '';
+      const a = b.dataset.act, val = a === 'billno' ? $('#poBillFix').value : a === 'billed' ? $('#poBill').value : (a === 'part' || a === 'short') ? $('#poShort').value : a === 'extend' ? $('#poExt').value : '';
       if (a === 'billed' && !val.trim()) return toast('Type the bill number', true);
+      if (a === 'billno') { const p0 = S.po.pos.find((x) => x.id === U.poSel) || {}, nv = val.trim().toUpperCase();
+        if (!nv) return toast('Type the correct bill number', true);
+        if (nv === String(p0.bill || '').toUpperCase()) return toast('The bill number is the same', true);
+        if (!confirm('Change the bill number from ' + (p0.bill || '') + ' to ' + nv + '?')) return; }
+      if (a === 'short' && !val.trim()) return toast('Type which items were billed less', true);
+      if (a === 'part' && !confirm('Mark this PO as delivered with items short?')) return;
+      if (a === 'unpart' && !confirm('Undo "Part delivered" on this PO?')) return;
       b.disabled = true;
       try { S.po = await call('poAction', S.token, U.poSel, a, val); toast('Updated'); render(); } catch (e) { fail(e); b.disabled = false; }
     }));
