@@ -277,13 +277,25 @@ function retLoad() {
   if (S.retLoading) return; S.retLoading = 1;
   call('myReturns', S.token).then((d) => { S.ret = d; S.retLoading = 0; if (S.tab === 'returns') render(); }).catch((e) => { S.retLoading = 0; fail(e); });
 }
+/* 25 Dec 2026 (owner): the photo itself is shown (page 1), tap it to open the full file */
+const RIMG = {};
+function retImg(url, label) {
+  const src = RIMG[url];
+  return `<a href="${esc(url)}" target="_blank" rel="noopener" style="display:block;text-decoration:none;color:var(--ink)"><div style="font-size:12.5px;font-weight:700;margin-bottom:4px">${label === 'Bill' ? '🧾' : '📄'} ${esc(label)} <span class="mut" style="font-weight:400">· tap to open full</span></div>`
+    + (src ? `<img src="${src}" alt="${esc(label)}" style="width:100%;max-height:420px;object-fit:contain;border:1px solid var(--line);border-radius:8px;background:#fff">`
+      : `<div data-rimg="${esc(url)}" style="height:160px;border:1px solid var(--line);border-radius:8px;display:flex;align-items:center;justify-content:center;color:#7b8699;font-size:13px">Loading photo…</div>`) + '</a>';
+}
+function retImgLoad() {
+  document.querySelectorAll('[data-rimg]').forEach((d) => { const u = d.dataset.rimg; if (RIMG[u] || d.dataset.busy) return; d.dataset.busy = 1;
+    call('docImg', S.token, u).then((src) => { RIMG[u] = src; if (S.tab === 'returns') render(); }).catch(() => { d.textContent = 'Photo could not load – tap to open'; }); });
+}
 function returnsView() {
   const D = S.ret; if (!D) { retLoad(); return '<div class="card mut">Loading sales returns…</div>'; }
   const can = ['owner', 'accounts'].indexOf(S.data.me.role) >= 0, todo = D.list.filter((x) => !x.done), done = D.list.filter((x) => x.done);
   const card = (x) => `<div class="card" style="border-radius:12px;${!x.ret && !x.done ? 'border:1.5px solid #E03131' : ''}">
     <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b>${esc(x.party)}</b><b style="font-size:17px">${inr(x.amt)}</b></div>
     <div class="mut" style="font-size:13px;margin:2px 0 8px">Against bill ${esc(x.ref || x.bill)}${x.ref && x.ref !== x.bill ? ' (given with ' + esc(x.bill) + ')' : ''} · ${esc(x.type || 'Return')} · ${esc(x.staff)} · ${esc(x.when)}</div>
-    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;align-items:center">${x.ret ? `<a class="btn b-plain" href="${esc(x.ret)}" target="_blank" rel="noopener">📄 Return slip</a>` : `<span style="color:#C92A2A;font-size:13.5px;font-weight:600">⚠ Return slip photo not received yet – ask ${esc(x.staff)}</span>`}${x.billPdf ? `<a class="btn b-plain" href="${esc(x.billPdf)}" target="_blank" rel="noopener">🧾 Bill</a>` : ''}</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:8px">${x.ret ? retImg(x.ret, 'Return slip') : `<div style="color:#C92A2A;font-size:13.5px;font-weight:600;border:1.5px dashed #E03131;border-radius:10px;padding:14px;text-align:center">⚠ Return slip photo not received yet – ask ${esc(x.staff)}</div>`}${x.billPdf ? retImg(x.billPdf, 'Bill') : ''}</div>
     ${x.done ? `<div style="color:#2B8A3E;font-weight:600;font-size:13.5px">✓ Entered in Busy · CN ${esc(x.done.cn)} · ${esc(x.done.by)}, ${esc(x.done.at)}</div>`
       : can ? `<div style="display:flex;gap:6px"><input data-retcn="${esc(x.id)}" placeholder="Credit note no, e.g. SSLCN-120" aria-label="Credit note number" style="flex:1;min-height:44px"><button class="btn b-green" data-retdone="${esc(x.id)}">Entered in Busy</button></div>` : ''}</div>`;
   return `<div class="card" style="border-radius:12px"><h2 style="margin:0 0 4px">↩️ Sales returns</h2><p class="mut" style="margin:0">${todo.length} to enter in Busy${todo.length ? ' · ' + inr(todo.reduce((a, x) => a + x.amt, 0)) : ''} · from 25 Dec</p></div>`
@@ -291,6 +303,7 @@ function returnsView() {
     + (done.length ? '<h3 style="margin:16px 4px 8px">Done</h3>' + done.slice(0, 30).map(card).join('') : '');
 }
 bind.returns = () => {
+  retImgLoad();
   document.querySelectorAll('[data-retdone]').forEach((b) => (b.onclick = async () => {
     const id = b.dataset.retdone, inp = document.querySelector('[data-retcn="' + id + '"]'), cn = String((inp && inp.value) || '').trim();
     if (!cn) { toast('Type the credit note number', true); if (inp) inp.focus(); return; }
@@ -1253,6 +1266,7 @@ function poView() {
     return `${role === 'office' ? fieldNotesCard() : ''}<div class="grid" style="grid-template-columns:${STEPS.length > 3 ? 'repeat(auto-fit,minmax(92px,1fr))' : 'repeat(' + STEPS.length + ',minmax(0,1fr))'};gap:8px;margin-bottom:12px">${STEPS.map(([k, l]) => { const n = D.pos.filter((p) => poIn(p, k, t) && hit(p)).length, on = f === k;
         return `<button data-pof="${k}" style="min-height:64px;border-radius:8px;border:${on ? '0' : '1px solid var(--line)'};background:${on ? 'var(--navy)' : '#fff'};color:${on ? '#fff' : 'var(--ink)'};padding:8px 6px"><div style="font-size:22px;font-weight:700">${n}</div><div style="font-size:13px">${l}</div></button>`; }).join('')}</div>
       <div style="position:relative;margin-bottom:12px"><input id="poQ" type="search" value="${esc(U.poQ || '')}" placeholder="🔍 Search shop, PO no, bill no or item" aria-label="Search POs" autocomplete="off" style="width:100%;min-height:48px;border-radius:10px;font-size:16px"></div>
+      ${role === 'office' ? '<button class="btn b-blue" id="poNew" style="width:100%;min-height:48px;margin-bottom:12px">+ Add PO (phone / walk-in order)</button>' : ''}
       ${q ? `<p class="mut" style="margin:-4px 0 10px">Showing POs that match "${esc(U.poQ.trim())}". The numbers on the boxes above count only matches. <button class="link" id="poQx">Clear search</button></p>` : ''}
       <div class="card"><p class="mut" style="margin:0 0 6px">${step[2]}</p>
       ${list.map((p) => `<button data-po="${esc(p.id)}" style="display:block;width:100%;text-align:left;background:#fff;border:1px solid ${p.last && poLeft(p, t) !== null && poLeft(p, t) <= 0 && poPending(p) ? '#D9A39C' : 'var(--line)'};border-radius:8px;padding:12px;margin-top:8px;color:var(--ink);font:inherit">
@@ -1447,7 +1461,7 @@ bind.pos = () => {
     b.disabled = true;
     try { S.po = await call('poAction', S.token, id, a, ''); toast('Updated'); render(); } catch (e) { fail(e); render(); }
   }));
-  if ($('#poNew')) $('#poNew').onclick = () => { U.poForm = { lines: [{ p: '', q: '' }], src: 'Email' }; render(); };
+  if ($('#poNew')) $('#poNew').onclick = () => { U.poForm = { lines: [{ p: '', q: '' }], src: S.data.me.role === 'office' ? 'Phone' : 'Email' }; render(); window.scrollTo(0, 0); };   /* 25 Dec 2026 (owner): Saravanan adds phone orders too */
 };
 function newpoView() {
   if (!S.po) return '<div class="card mut">Loading…</div>';
