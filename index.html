@@ -132,21 +132,21 @@ const alOn = (k) => { try { return localStorage.getItem(k) !== '0'; } catch (e) 
 function alBeep(kind) {
   if (!alOn('alSound')) return;
   try { const C = AL.ctx || (AL.ctx = new (window.AudioContext || window.webkitAudioContext)()); C.resume && C.resume();
-    const seq = kind === 'assign' ? [[660, 0], [990, 0.25]] : [[880, 0]];
+    const seq = kind === 'assign' ? [[660, 0], [990, 0.25]] : kind === 'ret' ? [[523, 0], [784, 0.2], [1047, 0.4]] : [[880, 0]];   /* 25 Dec: sales return = 3 rising notes */
     seq.forEach(([f, t]) => { const o = C.createOscillator(), g = C.createGain(), t0 = C.currentTime + t; o.type = 'sine'; o.frequency.value = f;
       g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.5, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.4);
       o.connect(g); g.connect(C.destination); o.start(t0); o.stop(t0 + 0.45); }); } catch (e) {}
-  try { navigator.vibrate && navigator.vibrate(kind === 'assign' ? [180, 120, 180] : [250]); } catch (e) {}
+  try { navigator.vibrate && navigator.vibrate(kind === 'assign' ? [180, 120, 180] : kind === 'ret' ? [120, 80, 120, 80, 120] : [250]); } catch (e) {}
 }
 function alSay(txt) { if (!alOn('alVoice') || !window.speechSynthesis) return; try { const u = new SpeechSynthesisUtterance(txt); u.lang = 'en-IN'; u.rate = 0.95; speechSynthesis.speak(u); } catch (e) {} }
 document.addEventListener('pointerdown', () => { try { (AL.ctx || (AL.ctx = new (window.AudioContext || window.webkitAudioContext)())).resume(); } catch (e) {} }, { passive: true });
-function alOpen(a) { const b = document.getElementById('alBox'); if (b) b.remove(); S.tab = 'pos'; S.ui.poSel = a.po; S.ui.poMenu = null; render(); window.scrollTo(0, 0); }
+function alOpen(a) { const b = document.getElementById('alBox'); if (b) b.remove(); if (a.kind === 'ret') { S.tab = 'returns'; S.ret = null; render(); window.scrollTo(0, 0); return; } S.tab = 'pos'; S.ui.poSel = a.po; S.ui.poMenu = null; render(); window.scrollTo(0, 0); }
 function alBanner(list) {
   let b = document.getElementById('alBan'); if (b) b.remove();
   b = document.createElement('div'); b.id = 'alBan';
   b.style.cssText = 'position:fixed;left:10px;right:10px;top:10px;z-index:9999;background:#fff;border:2px solid #1E3A5F;border-radius:14px;padding:12px 14px;box-shadow:0 8px 28px rgba(0,0,0,.25);font-size:15.5px';
   const one = list.length === 1 ? list[0] : null;
-  b.innerHTML = one ? `<div style="font-weight:800;font-size:17px">${one.kind === 'assign' ? '🚚' : '📦'} ${esc(one.t)}</div><div style="margin:3px 0 8px">${esc(one.d)}</div><div style="display:flex;gap:8px"><button class="btn b-blue" id="alGo">Open</button><button class="btn b-plain" id="alX">Later</button></div>`
+  b.innerHTML = one ? `<div style="font-weight:800;font-size:17px">${one.kind === 'assign' ? '🚚' : one.kind === 'ret' ? '↩️' : '📦'} ${esc(one.t)}</div><div style="margin:3px 0 8px">${esc(one.d)}</div><div style="display:flex;gap:8px"><button class="btn b-blue" id="alGo">Open</button><button class="btn b-plain" id="alX">Later</button></div>`
     : `<div style="font-weight:800;font-size:17px">🔔 ${list.length} new tasks</div><div style="margin:3px 0 8px">${list.filter((a) => a.kind === 'check').length} to check stock · ${list.filter((a) => a.kind === 'assign').length} to assign delivery</div><div style="display:flex;gap:8px"><button class="btn b-blue" id="alGo">See all</button><button class="btn b-plain" id="alX">Later</button></div>`;
   document.body.appendChild(b);
   b.querySelector('#alGo').onclick = () => { b.remove(); one ? alOpen(one) : alPanel(); };
@@ -158,10 +158,10 @@ function alPanel() {
   const L = S.al || [];
   b = document.createElement('div'); b.id = 'alBox';
   b.style.cssText = 'position:fixed;inset:0;z-index:9998;background:rgba(0,0,0,.35);display:flex;justify-content:center;align-items:flex-start;padding:60px 10px 10px';
-  const row = (a, i) => `<button data-al="${i}" style="display:block;width:100%;text-align:left;background:#fff;border:1px solid #D8DEE6;border-radius:12px;padding:11px 12px;margin:0 0 8px;font:inherit;cursor:pointer"><b>${a.kind === 'assign' ? '🚚' : '📦'} ${esc(a.t)}</b><div class="mut" style="font-size:14px">${esc(a.d)}</div></button>`;
+  const row = (a, i) => `<button data-al="${i}" style="display:block;width:100%;text-align:left;background:#fff;border:1px solid #D8DEE6;border-radius:12px;padding:11px 12px;margin:0 0 8px;font:inherit;cursor:pointer"><b>${a.kind === 'assign' ? '🚚' : a.kind === 'ret' ? '↩️' : '📦'} ${esc(a.t)}</b><div class="mut" style="font-size:14px">${esc(a.d)}</div></button>`;
   b.innerHTML = `<div style="background:#F4F6F9;border-radius:16px;max-width:520px;width:100%;max-height:80vh;overflow:auto;padding:14px">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><b style="font-size:18px">Tasks for you (${L.length})</b><button class="btn b-plain" id="alC">Close</button></div>
-    ${L.length ? '<div class="mut" style="font-size:13px;margin:4px 0">📦 Check stock</div>' + L.map((a, i) => a.kind === 'check' ? row(a, i) : '').join('') + '<div class="mut" style="font-size:13px;margin:8px 0 4px">🚚 Assign delivery</div>' + L.map((a, i) => a.kind === 'assign' ? row(a, i) : '').join('') : '<p class="mut">Nothing waiting. 👍</p>'}
+    ${L.length ? '<div class="mut" style="font-size:13px;margin:4px 0">📦 Check stock</div>' + L.map((a, i) => a.kind === 'check' ? row(a, i) : '').join('') + '<div class="mut" style="font-size:13px;margin:8px 0 4px">🚚 Assign delivery</div>' + L.map((a, i) => a.kind === 'assign' ? row(a, i) : '').join('') + (L.some((a) => a.kind === 'ret') ? '<div class="mut" style="font-size:13px;margin:8px 0 4px">↩️ Sales returns to enter</div>' + L.map((a, i) => a.kind === 'ret' ? row(a, i) : '').join('') : '') : '<p class="mut">Nothing waiting. 👍</p>'}
     <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:14px"><label><input type="checkbox" id="alS" ${alOn('alSound') ? 'checked' : ''}> Sound</label><label><input type="checkbox" id="alV" ${alOn('alVoice') ? 'checked' : ''}> Voice</label><button class="btn b-plain" id="alT">▶ Test sound</button></div></div>`;
   document.body.appendChild(b);
   b.onclick = (e) => { if (e.target === b) b.remove(); };
@@ -172,14 +172,15 @@ function alPanel() {
   b.querySelector('#alT').onclick = () => { alBeep('check'); setTimeout(() => alBeep('assign'), 900); setTimeout(() => alSay('Check stock for Krishna Chocolate'), 1800); };
 }
 function alPoll() {
-  if (!S.data || !S.token || ['owner', 'office'].indexOf(S.data.me.role) < 0 || S.data.me.previewBy || document.visibilityState !== 'visible' || navigator.onLine === false) return;
+  if (!S.data || !S.token || ['owner', 'office', 'accounts'].indexOf(S.data.me.role) < 0 || S.data.me.previewBy || document.visibilityState !== 'visible' || navigator.onLine === false) return;
   call('myAlerts', S.token).then((L) => {
     L = L || []; const was = (S.al || []).length; S.al = L;
     let seen = {}; try { seen = JSON.parse(localStorage.getItem('alSeen') || '{}'); } catch (e) {}
     const fresh = L.filter((a) => !seen[a.id]);
     if (fresh.length) {
-      alBeep(fresh.some((a) => a.kind === 'assign') ? 'assign' : 'check');
-      if (fresh.length === 1) alSay(fresh[0].say); else alSay('You have ' + fresh.length + ' new tasks. ' + fresh.filter((a) => a.kind === 'check').length + ' to check stock, ' + fresh.filter((a) => a.kind === 'assign').length + ' to assign delivery.');
+      alBeep(fresh.some((a) => a.kind === 'ret') ? 'ret' : fresh.some((a) => a.kind === 'assign') ? 'assign' : 'check');
+      const nk = (k) => fresh.filter((a) => a.kind === k).length;
+      if (fresh.length === 1) alSay(fresh[0].say); else alSay('You have ' + fresh.length + ' new tasks. ' + [nk('check') ? nk('check') + ' to check stock' : '', nk('assign') ? nk('assign') + ' to assign delivery' : '', nk('ret') ? nk('ret') + ' sales returns to enter' : ''].filter(Boolean).join(', ') + '.');
       alBanner(fresh);
       const keep = {}; L.forEach((a) => { keep[a.id] = seen[a.id] || Date.now(); }); try { localStorage.setItem('alSeen', JSON.stringify(keep)); } catch (e) {}
     }
@@ -249,18 +250,18 @@ function render() {
   const d = S.data, me = d.me, real = S.me || JSON.parse(ST.get('route_me') || '{}');
   const canPreview = real.role === 'owner';
   const prev = canPreview ? `<select id="as" aria-label="Preview as"><option value="">My screen</option>${(real.staff || []).filter((s) => s.role === 'delivery' || s.role === 'orders').map((s) => `<option ${S.as === s.name ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select>` : '';
-  const tabs = { owner: [['board', 'Today'], ['odues', 'Dues'], ['insights', 'Insights'], ['pos', 'POs'], ['trans', 'Transporter'], ['holds', 'Holds'], ['ranking', 'Ranking'], ['savings', 'Savings']], office: [['pos', 'POs'], ['trans', 'Transporter']], accounts: [['ready', 'To bill'], ['pos', 'To deliver / Delivered']], delivery: [['mine', 'My bills'], ['newpo', 'New order']], orders: [['plan', 'Today'], ['week', 'Week'], ['dues', 'Dues'], ['mine', 'Deliveries']] }[me.role] || [];
+  const tabs = { owner: [['board', 'Today'], ['odues', 'Dues'], ['insights', 'Insights'], ['pos', 'POs'], ['trans', 'Transporter'], ['holds', 'Holds'], ['returns', 'Returns'], ['ranking', 'Ranking'], ['savings', 'Savings']], office: [['pos', 'POs'], ['trans', 'Transporter']], accounts: [['ready', 'To bill'], ['returns', 'Returns'], ['pos', 'To deliver / Delivered']], delivery: [['mine', 'My bills'], ['newpo', 'New order']], orders: [['plan', 'Today'], ['week', 'Week'], ['dues', 'Dues'], ['mine', 'Deliveries']] }[me.role] || [];
   const fk = fieldKind(), hero = heroOn();
   const showTop = !fk || !hero || me.previewBy;
   const foot = fk ? `<div class="ffoot">${!me.previewBy ? '<button data-tabgo="newpo">+ New order (photo)</button>' : ''}${showTop ? '' : '<button id="ref">↻ Refresh</button><button id="out">Log out</button>'}</div>` : '';
   app.innerHTML = `${showTop ? `<div class="top${fk ? ' field' : ''}" style="${fk ? 'background:' + FC[fk] : ''}"><div><b>SSL Route</b> <span class="sub">${esc(me.name)} · ${esc(me.role)}${me.previewBy ? ' (preview)' : ''}</span> ${d.testMode ? '<span class="badge">TEST MODE</span>' : ''}</div>
-    <div style="display:flex;gap:6px;align-items:center">${['owner', 'office'].indexOf(me.role) >= 0 && !me.previewBy ? `<button id="bell" aria-label="Tasks for you" style="position:relative">🔔${(S.al || []).length ? ` <b style="background:#C92A2A;color:#fff;border-radius:999px;padding:0 7px">${S.al.length}</b>` : ''}</button>` : ''}${prev}${me.role === 'owner' && !me.previewBy ? '<button id="pinb">Change PIN</button>' : ''}<button id="ref">Refresh</button><button id="out">Log out</button></div></div>` : ''}
+    <div style="display:flex;gap:6px;align-items:center">${['owner', 'office', 'accounts'].indexOf(me.role) >= 0 && !me.previewBy ? `<button id="bell" aria-label="Tasks for you" style="position:relative">🔔${(S.al || []).length ? ` <b style="background:#C92A2A;color:#fff;border-radius:999px;padding:0 7px">${S.al.length}</b>` : ''}</button>` : ''}${prev}${me.role === 'owner' && !me.previewBy ? '<button id="pinb">Change PIN</button>' : ''}<button id="ref">Refresh</button><button id="out">Log out</button></div></div>` : ''}
     <div class="wrap${fk === 'orders' ? ' fwrap' : ''}${fk ? ' fphone' : ''}">${fk === 'orders' ? `<nav class="fbot">${tabs.map(([k, l]) => `<button class="${(S.tab === k || (S.tab === 'newpo' && k === 'plan')) ? 'on' : ''}" data-tab="${k}">${l}</button>`).join('')}</nav>` : ''}${fk === 'delivery' || (fk && fk !== 'orders') ? (S.tab !== 'mine' ? '<button class="btn b-plain" data-tab="mine" style="margin:12px 0">‹ My bills</button>' : '') : ''}${!fk && tabs.length > 1 ? `<div class="tabs">${tabs.map(([k, l]) => `<button class="pill ${S.tab === k ? 'on' : ''}" data-tab="${k}">${l}</button>`).join('')}</div>` : ''}<div id="view"></div>${hero ? foot : ''}</div>`;
   $('#out').onclick = logout; if ($('#pinb')) $('#pinb').onclick = pinDialog; if ($('#bell')) $('#bell').onclick = () => alPanel();
-  $('#ref').onclick = () => { toast('Refreshing…'); if (me.role === 'delivery' || me.role === 'orders') qSync(); S.po = null; S.rb = null; S.sav = null; S.odues = null; S.ui.obills = null; S.ins = null; S.insK = null; S.trans = null; S.sales = null; load(); };
+  $('#ref').onclick = () => { toast('Refreshing…'); if (me.role === 'delivery' || me.role === 'orders') qSync(); S.po = null; S.rb = null; S.ret = null; S.sav = null; S.odues = null; S.ui.obills = null; S.ins = null; S.insK = null; S.trans = null; S.sales = null; load(); };
   if ($('#as')) $('#as').onchange = (e) => { S.as = e.target.value; S.tab = ''; S.ui = {}; S.data = null; S.po = null; S.rb = null; render(); load(); };
   app.querySelectorAll('[data-tab]').forEach((b) => (b.onclick = () => { S.tab = b.dataset.tab; render(); }));
-  const V = { week: weekView, dues: duesView, dpos: dposView, today: ownerToday, holds: ownerHolds, ranking: ownerRanking, dispatch: dispatchView, trips: tripsView, plan: planView, pos: poView, ready: readyView, newpo: newpoView, board: ownerBoard, desk: officeDesk, savings: savingsView, odues: oduesView, insights: insightsView, trans: transView, mine: mineView }[S.tab];
+  const V = { week: weekView, dues: duesView, dpos: dposView, today: ownerToday, holds: ownerHolds, ranking: ownerRanking, dispatch: dispatchView, trips: tripsView, plan: planView, pos: poView, ready: readyView, newpo: newpoView, board: ownerBoard, desk: officeDesk, savings: savingsView, odues: oduesView, insights: insightsView, trans: transView, mine: mineView, returns: returnsView }[S.tab];
   const hs = me.role !== 'owner' && !S.ui.dv && S.ui.sel == null && !S.ui.asg && !S.ui.poSel ? holdsStrip() : '';   /* 23 Dec 2026 */
   $('#view').innerHTML = V ? hs + ((S.tab === 'dispatch' || S.tab === 'today') && S.data.poCheck ? poCheckCard() : '') + V() : '<div class="card">This app is for owner, office, delivery and orders staff.</div>';
   (bind[S.tab] || (() => {}))();
@@ -271,6 +272,32 @@ function render() {
 const bind = {};
 
 /* ---------------- Ready to bill (accounts, owner, office) - 11 Dec 2026 ---------------- */
+/* ---------------- 25 Dec 2026 (owner): sales returns for the accounts team ---------------- */
+function retLoad() {
+  if (S.retLoading) return; S.retLoading = 1;
+  call('myReturns', S.token).then((d) => { S.ret = d; S.retLoading = 0; if (S.tab === 'returns') render(); }).catch((e) => { S.retLoading = 0; fail(e); });
+}
+function returnsView() {
+  const D = S.ret; if (!D) { retLoad(); return '<div class="card mut">Loading sales returns…</div>'; }
+  const can = ['owner', 'accounts'].indexOf(S.data.me.role) >= 0, todo = D.list.filter((x) => !x.done), done = D.list.filter((x) => x.done);
+  const card = (x) => `<div class="card" style="border-radius:12px;${!x.ret && !x.done ? 'border:1.5px solid #E03131' : ''}">
+    <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b>${esc(x.party)}</b><b style="font-size:17px">${inr(x.amt)}</b></div>
+    <div class="mut" style="font-size:13px;margin:2px 0 8px">Against bill ${esc(x.ref || x.bill)}${x.ref && x.ref !== x.bill ? ' (given with ' + esc(x.bill) + ')' : ''} · ${esc(x.type || 'Return')} · ${esc(x.staff)} · ${esc(x.when)}</div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;align-items:center">${x.ret ? `<a class="btn b-plain" href="${esc(x.ret)}" target="_blank" rel="noopener">📄 Return slip</a>` : `<span style="color:#C92A2A;font-size:13.5px;font-weight:600">⚠ Return slip photo not received yet – ask ${esc(x.staff)}</span>`}${x.billPdf ? `<a class="btn b-plain" href="${esc(x.billPdf)}" target="_blank" rel="noopener">🧾 Bill</a>` : ''}</div>
+    ${x.done ? `<div style="color:#2B8A3E;font-weight:600;font-size:13.5px">✓ Entered in Busy · CN ${esc(x.done.cn)} · ${esc(x.done.by)}, ${esc(x.done.at)}</div>`
+      : can ? `<div style="display:flex;gap:6px"><input data-retcn="${esc(x.id)}" placeholder="Credit note no, e.g. SSLCN-120" aria-label="Credit note number" style="flex:1;min-height:44px"><button class="btn b-green" data-retdone="${esc(x.id)}">Entered in Busy</button></div>` : ''}</div>`;
+  return `<div class="card" style="border-radius:12px"><h2 style="margin:0 0 4px">↩️ Sales returns</h2><p class="mut" style="margin:0">${todo.length} to enter in Busy${todo.length ? ' · ' + inr(todo.reduce((a, x) => a + x.amt, 0)) : ''} · from 25 Dec</p></div>`
+    + (todo.map(card).join('') || '<div class="card mut">No sales returns waiting. 👍</div>')
+    + (done.length ? '<h3 style="margin:16px 4px 8px">Done</h3>' + done.slice(0, 30).map(card).join('') : '');
+}
+bind.returns = () => {
+  document.querySelectorAll('[data-retdone]').forEach((b) => (b.onclick = async () => {
+    const id = b.dataset.retdone, inp = document.querySelector('[data-retcn="' + id + '"]'), cn = String((inp && inp.value) || '').trim();
+    if (!cn) { toast('Type the credit note number', true); if (inp) inp.focus(); return; }
+    b.disabled = true;
+    try { S.ret = await call('retDone', S.token, id, cn); toast('Marked as entered in Busy: ' + cn.toUpperCase()); render(); } catch (e) { fail(e); b.disabled = false; }
+  }));
+};
 function rbLoad() {
   if (S.rbLoading) return; S.rbLoading = 1;
   call('readyBill', S.token).then((d) => { S.rb = d; S.rbLoading = 0; if (S.tab === 'ready') render(); }).catch((e) => { S.rbLoading = 0; fail(e); });
