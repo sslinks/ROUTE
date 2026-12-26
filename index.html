@@ -690,6 +690,38 @@ function duesView() {
     ${list.map((p) => `<div class="fcard" style="cursor:default;${U.dp === p.party ? 'border-color:#9DBEE6' : ''}"><button data-dp="${esc(p.party)}" aria-expanded="${U.dp === p.party}" style="all:unset;cursor:pointer;display:flex;justify-content:space-between;gap:10px;width:100%"><span><b style="font-size:15.5px">${esc(p.party)}</b><span class="mut" style="display:block;font-size:13px">Grade ${esc(p.grade)}${p.d90 ? ' · ' + inr(p.d90) + ' over 90 days' : ''}${p.n ? ' · ' + p.n + ' bill' + (p.n > 1 ? 's' : '') : ''} · <span style="color:#1B4FB0;font-weight:600">${U.dp === p.party ? 'Hide bills ▲' : 'See bills ▼'}</span></span></span><b style="font-size:16px;white-space:nowrap">${inr(p.due)}</b></button>${U.dp === p.party ? dBills(p) : ''}</div>`).join('') || '<p class="mut">No shops here.</p>'}</div>`;
 }
 /* 22 Dec 2026 (owner): bill-wise dues so order staff can ask for payment by bill no */
+/* 26 Dec 2026 (owner): bill photo under each bill in Dues - view it, or send the file on WhatsApp */
+function billBtns(url, bill, party) {
+  if (!url) return '<span style="grid-column:1/-1;font-size:11.5px;opacity:.75">No bill photo yet</span>';
+  return `<div style="grid-column:1/-1;display:flex;gap:6px;margin-top:6px"><button data-bv="${esc(url)}" data-bn="${esc(bill)}" data-bp="${esc(party)}" style="flex:1;min-height:38px;border-radius:8px;border:1px solid rgba(0,0,0,.2);background:#fff;color:#1b1f24;font-weight:600">🧾 View bill</button><button data-bs="${esc(url)}" data-bn="${esc(bill)}" data-bp="${esc(party)}" style="flex:1;min-height:38px;border-radius:8px;border:0;background:#25D366;color:#fff;font-weight:600">📤 WhatsApp</button></div>`;
+}
+function billShare(url, bill, party, btn) {
+  if (btn) btn.disabled = true; toast('Getting the bill file…');
+  call('docFile', S.token, url).then((d) => {
+    const bytes = Uint8Array.from(atob(d.b64), (c) => c.charCodeAt(0)), name = String(bill || 'bill').replace(/[^\w-]/g, '_') + (/pdf/i.test(d.mime) ? '.pdf' : '.jpg');
+    const file = new File([bytes], name, { type: d.mime || 'application/pdf' }), text = 'Bill ' + bill + ' – ' + party + ' (Sri Sudarshan Links)';
+    if (navigator.canShare && navigator.canShare({ files: [file] })) return navigator.share({ files: [file], title: text, text }).catch(() => {});
+    const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    toast('Bill downloaded – attach it in WhatsApp');
+  }).catch(fail).finally(() => { if (btn) btn.disabled = false; });
+}
+function billView(url, bill, party) {
+  let b = document.getElementById('bvBox'); if (b) b.remove();
+  b = document.createElement('div'); b.id = 'bvBox';
+  b.style.cssText = 'position:fixed;inset:0;z-index:9998;background:rgba(0,0,0,.6);display:flex;align-items:flex-start;justify-content:center;padding:14px;overflow:auto';
+  b.innerHTML = `<div style="background:#fff;border-radius:14px;max-width:720px;width:100%;padding:12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px"><b style="font-size:16px">🧾 ${esc(bill)} · ${esc(party)}</b><button id="bvX" class="btn b-plain">Close</button></div>
+    <div id="bvImg" style="min-height:200px;display:flex;align-items:center;justify-content:center;color:#7b8699">Loading the bill…</div>
+    <div style="display:flex;gap:8px;margin-top:10px"><button id="bvS" style="flex:1;min-height:46px;border-radius:10px;border:0;background:#25D366;color:#fff;font-weight:700">📤 Send on WhatsApp</button><a href="${esc(url)}" target="_blank" rel="noopener" class="btn b-plain" style="flex:1;text-align:center;text-decoration:none;min-height:46px;display:flex;align-items:center;justify-content:center">All pages</a></div></div>`;
+  document.body.appendChild(b);
+  b.querySelector('#bvX').onclick = () => b.remove(); b.onclick = (e) => { if (e.target === b) b.remove(); };
+  b.querySelector('#bvS').onclick = (e) => billShare(url, bill, party, e.target);
+  const done = (src) => { const d = b.querySelector('#bvImg'); if (d) d.innerHTML = '<img src="' + src + '" alt="Bill ' + esc(bill) + '" style="width:100%;border-radius:8px;border:1px solid #E1E6ED">'; };
+  if (RIMG[url]) done(RIMG[url]); else call('docImg', S.token, url).then((src) => { RIMG[url] = src; done(src); }).catch((e) => { const d = b.querySelector('#bvImg'); if (d) d.textContent = '⚠ ' + e.message; });
+}
+function billBind() {
+  document.querySelectorAll('[data-bv]').forEach((x) => (x.onclick = (e) => { e.stopPropagation(); billView(x.dataset.bv, x.dataset.bn, x.dataset.bp); }));
+  document.querySelectorAll('[data-bs]').forEach((x) => (x.onclick = (e) => { e.stopPropagation(); billShare(x.dataset.bs, x.dataset.bn, x.dataset.bp, x); }));
+}
 function dBills(p) {
   const B = S.ui.dbills; if (!B) return '<p class="mut" style="margin:10px 0 0">Loading bills…</p>'; if (B.err) return `<p style="margin:10px 0 0;color:var(--red)">⚠ ${esc(B.err)}</p>`;
   if (!B.length) return '<p class="mut" style="margin:10px 0 0">No unpaid bills found.</p>';
@@ -700,11 +732,12 @@ function dBills(p) {
   const band = (d) => BANDS.find((x) => d <= x[0]) || BANDS[4], od = (b) => (b[6] != null ? b[6] : +b[2] || 0);
   return `<div style="margin-top:10px;border-top:1px solid #E1E6ED;padding-top:8px"><div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:4px">${BANDS.map((x) => `<span style="font-size:11px;border-radius:6px;padding:3px 6px;background:${x[1]};color:${x[2]}">${x[3]} days</span>`).join('')}</div>
     ${B.map((b) => { const d = od(b), k = band(d);
-    return `<div style="border-radius:12px;padding:10px 12px;margin:7px 0;display:grid;grid-template-columns:1fr auto;gap:2px 10px;background:${k[1]};color:${k[2]}"><b style="font-size:15px">${esc(b[0])}</b><b style="font-size:16px;text-align:right;white-space:nowrap">${inr(b[4])}</b><span style="font-size:12px;opacity:.85">${esc(b[1])} · Bill ${inr(b[3])}${b[5] ? ' · ' + esc(b[5]) : ''}</span><span style="font-size:12px;font-weight:700;text-align:right;white-space:nowrap">${d < 0 ? 'Not due' : d + ' days'}</span></div>`; }).join('')}
+    return `<div style="border-radius:12px;padding:10px 12px;margin:7px 0;display:grid;grid-template-columns:1fr auto;gap:2px 10px;background:${k[1]};color:${k[2]}"><b style="font-size:15px">${esc(b[0])}</b><b style="font-size:16px;text-align:right;white-space:nowrap">${inr(b[4])}</b><span style="font-size:12px;opacity:.85">${esc(b[1])} · Bill ${inr(b[3])}${b[5] ? ' · ' + esc(b[5]) : ''}</span><span style="font-size:12px;font-weight:700;text-align:right;white-space:nowrap">${d < 0 ? 'Not due' : d + ' days'}</span>${billBtns(b[7], b[0], p.party)}</div>`; }).join('')}
     <div style="display:flex;justify-content:space-between;padding:9px 0;font-weight:700"><span>Total pending</span><span>${inr(tot)}</span></div>
     <a href="https://wa.me/?text=${encodeURIComponent(txt)}" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;font-weight:600;background:#E3F6EA;color:#1E6B3A;border-radius:10px;padding:11px">Send bill list on WhatsApp</a></div>`;
 }
 bind.dues = () => {
+  billBind();
   document.querySelectorAll('[data-dp]').forEach((b) => (b.onclick = () => { const p = b.dataset.dp; if (S.ui.dp === p) { S.ui.dp = null; return render(); }
     S.ui.dp = p; S.ui.dbills = null; render(); call('duesBills', S.token, p).then((x) => { if (S.ui.dp === p) { S.ui.dbills = x; render(); } }).catch((x) => { if (S.ui.dp === p) { S.ui.dbills = { err: x.message }; render(); } }); }));
   document.querySelectorAll('[data-gr]').forEach((b) => (b.onclick = () => { S.ui.grade = b.dataset.gr; S.ui.dq = ''; render(); }));
@@ -961,9 +994,10 @@ function oduesView() {
 }
 function oBills() {
   const B = S.ui.obills; if (!B) return '<span class="mut">Loading bills…</span>'; if (!B.length) return '<span class="mut">No bills found.</span>';
-  return `<table><thead><tr><th>Bill</th><th>Date</th><th>Due date</th><th class="n">Amount</th><th class="n">Pending</th><th class="n">Days over</th></tr></thead><tbody>${B.map((b) => `<tr><td>${esc(b[0])}</td><td>${esc(b[1])}</td><td>${esc(b[2])}</td><td class="n">${inr(b[3])}</td><td class="n"><b>${inr(b[4])}</b></td><td class="n"><span class="tag ${b[5] > 90 ? 't-bad' : b[5] > 30 ? 't-warn' : 't-ok'}">${b[5]}</span></td></tr>`).join('')}</tbody></table>`;
+  return `<table><thead><tr><th>Bill</th><th>Date</th><th>Due date</th><th class="n">Amount</th><th class="n">Pending</th><th class="n">Days over</th><th>Bill</th></tr></thead><tbody>${B.map((b) => `<tr><td>${esc(b[0])}</td><td>${esc(b[1])}</td><td>${esc(b[2])}</td><td class="n">${inr(b[3])}</td><td class="n"><b>${inr(b[4])}</b></td><td class="n"><span class="tag ${b[5] > 90 ? 't-bad' : b[5] > 30 ? 't-warn' : 't-ok'}">${b[5]}</span></td><td style="white-space:nowrap">${b[7] ? `<button data-bv="${esc(b[7])}" data-bn="${esc(b[0])}" data-bp="${esc(S.ui.op || '')}" class="btn b-plain" style="min-height:32px;padding:0 8px">🧾</button> <button data-bs="${esc(b[7])}" data-bn="${esc(b[0])}" data-bp="${esc(S.ui.op || '')}" class="btn b-plain" style="min-height:32px;padding:0 8px">📤</button>` : '<span class="mut" style="font-size:12px">–</span>'}</td></tr>`).join('')}</tbody></table>`;
 }
 bind.odues = () => {
+  billBind();
   if (!S.odues) { call('ownerDues', S.token).then((r) => { S.odues = r; if (S.tab === 'odues') render(); }).catch(fail); return; }
   document.querySelectorAll('[data-of]').forEach((b) => (b.onclick = () => { S.ui.of = b.dataset.of; render(); }));
   document.querySelectorAll('[data-os]').forEach((b) => (b.onclick = () => { S.ui.os = b.dataset.os; render(); }));
