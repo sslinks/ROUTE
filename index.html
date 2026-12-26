@@ -1497,12 +1497,69 @@ bind.pos = () => {
   }));
   if ($('#poNew')) $('#poNew').onclick = () => { U.poForm = { lines: [{ p: '', q: '' }], src: S.data.me.role === 'office' ? 'Phone' : 'Email' }; render(); window.scrollTo(0, 0); };   /* 25 Dec 2026 (owner): Saravanan adds phone orders too */
 };
+/* ---------------- 26 Dec 2026 (owner): digital order form - brand -> products, cases and pcs with + / - ---------------- */
+function ofState() { return S.ui.of || (S.ui.of = { cust: '', src: 'Visit', co: 'SSL', open: '', q: '', sel: {}, last: {}, note: '', review: 0 }); }
+const ofKey = (co, p) => co + '|' + p;
+function ofCount() { const O = ofState(); return Object.keys(O.sel).filter((k) => O.sel[k].c || O.sel[k].p).length; }
+function ofPcs(x, pc) { return (+x.c || 0) * (pc || 0) + (+x.p || 0); }
+function ofStep(k, f, v, lab) { return `<div style="display:flex;align-items:center;gap:3px"><button type="button" data-ofm="${esc(k)}" data-f="${f}" aria-label="${lab} less" style="width:34px;height:34px;border-radius:8px;border:1px solid var(--line);background:#fff;font-size:18px">−</button><input data-ofi="${esc(k)}" data-f="${f}" inputmode="numeric" aria-label="${lab}" value="${v || ''}" placeholder="0" style="width:42px;height:34px;text-align:center;padding:0;font-size:15px"><button type="button" data-ofp="${esc(k)}" data-f="${f}" aria-label="${lab} more" style="width:34px;height:34px;border-radius:8px;border:0;background:var(--navy);color:#fff;font-size:18px">+</button></div>`; }
+function orderFormView() {
+  const O = ofState(), C = S.ocat; if (!C) { if (!S.ocatLoading) { S.ocatLoading = 1; call('orderCatalog', S.token).then((d) => { S.ocat = d; S.ocatLoading = 0; render(); }).catch((e) => { S.ocatLoading = 0; fail(e); }); } return '<div class="card mut">Loading products…</div>'; }
+  const custs = (S.po && S.po.customers) || [], q = O.q.trim().toLowerCase(), n = ofCount();
+  const items = [], byK = {}; C.brands.forEach((b) => b.items.forEach((it) => { byK[ofKey(b.co, it[0])] = { co: b.co, brand: b.brand, p: it[0], m: it[1], pc: it[2] }; }));
+  if (O.review) {
+    const L = Object.keys(O.sel).filter((k) => byK[k] && (O.sel[k].c || O.sel[k].p)).map((k) => Object.assign({ k }, byK[k], O.sel[k]));
+    const part = (co, t) => { const x = L.filter((l) => l.co === co); return x.length ? `<div class="card"><h3 style="margin:0 0 6px">${t} · ${x.length} item${x.length === 1 ? '' : 's'}</h3>${x.map((l) => `<div style="display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-top:1px solid #EEF1F5"><span>${esc(l.p)}</span><b style="white-space:nowrap">${l.c ? l.c + ' cs' : ''}${l.c && l.p ? ' + ' : ''}${l.p ? l.p + ' pcs' : ''}${l.c && l.pc ? ' = ' + ofPcs(l, l.pc) + ' pcs' : ''}</b></div>`).join('')}</div>` : ''; };
+    return `<button class="btn b-plain" id="ofBack" style="margin-bottom:10px">‹ Add more products</button><div class="card"><h2 style="margin:0 0 4px">Check the order</h2><p style="margin:0"><b>${esc(O.cust)}</b> · ${O.src === 'Phone' ? 'Phone call' : 'Shop visit'}</p>${L.some((l) => l.c && !l.pc) ? '<p style="color:#C92A2A;margin:6px 0 0">⚠ Case size not known for a product with cases – the office will check it.</p>' : ''}</div>`
+      + part('SSL', 'Sri Sudarshan Links') + part('AE', 'Ammana Enterprises')
+      + `<div class="card"><label class="f" for="ofNote">Note for office (optional)</label><input id="ofNote" value="${esc(O.note)}" placeholder="e.g. deliver before Saturday" style="width:100%"><label class="f" for="ofPh">Photo of the shop's order (optional – kept as proof)</label><input id="ofPh" type="file" accept="image/*" capture="environment"><button class="btn b-green" id="ofSend" style="width:100%;margin-top:12px;min-height:50px">Send order</button></div>`;
+  }
+  const chip = (co, t) => `<button type="button" data-ofco="${co}" class="pill ${O.co === co ? 'on' : ''}">${t}</button>`;
+  const brands = C.brands.filter((b) => b.co === O.co);
+  const prow = (b, it) => { const k = ofKey(b.co, it[0]), x = O.sel[k] || {}, last = O.last[it[0]];
+    return `<div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 8px;align-items:center;padding:9px 0;border-top:1px solid #EEF1F5"><div style="min-width:0"><div style="font-size:14.5px">${esc(it[0])}</div><div class="mut" style="font-size:12px">${it[1] ? 'MRP ₹' + it[1] + ' · ' : ''}${it[2] ? it[2] + ' pcs/case' : 'case size not set'}${last ? ` · <span style="color:#1B4FB0;font-weight:600">last: ${last[0]} pcs (${esc(last[1])})</span>` : ''}</div></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">${it[2] ? `<div style="text-align:center"><div class="mut" style="font-size:11px">Cases</div>${ofStep(k, 'c', x.c, 'Cases')}</div>` : ''}<div style="text-align:center"><div class="mut" style="font-size:11px">Pcs</div>${ofStep(k, 'p', x.p, 'Pieces')}</div></div></div>`; };
+  let list = '';
+  if (q) { const hits = []; C.brands.forEach((b) => b.items.forEach((it) => { if ((it[0] + ' ' + b.brand).toLowerCase().indexOf(q) >= 0) hits.push([b, it]); }));
+    list = `<div class="card"><p class="mut" style="margin:0 0 4px">${hits.length} match${hits.length === 1 ? '' : 'es'} for "${esc(O.q.trim())}"</p>${hits.slice(0, 60).map(([b, it]) => prow(b, it)).join('')}</div>`; }
+  else list = brands.map((b) => { const on = O.open === b.co + '|' + b.brand, cnt = b.items.filter((it) => { const x = O.sel[ofKey(b.co, it[0])]; return x && (x.c || x.p); }).length;
+    return `<div class="card" style="padding:0;overflow:hidden"><button type="button" data-ofb="${esc(b.co + '|' + b.brand)}" style="display:flex;justify-content:space-between;align-items:center;width:100%;padding:14px;background:${on ? '#EEF3FB' : '#fff'};border:0;font:inherit;text-align:left"><span><b>${esc(b.brand)}</b> <span class="mut" style="font-size:13px">· ${b.items.length} products</span>${cnt ? ` <span class="tag t-ok">${cnt} added</span>` : ''}</span><span>${on ? '▾' : '▸'}</span></button>${on ? '<div style="padding:0 12px 6px">' + b.items.map((it) => prow(b, it)).join('') + '</div>' : ''}</div>`; }).join('');
+  return `<div class="card"><h2 style="margin:0 0 8px">🛒 New order</h2><label class="f" for="ofC">Shop</label><input id="ofC" list="ofCl" value="${esc(O.cust)}" placeholder="Start typing the shop name" style="width:100%"><datalist id="ofCl">${custs.map((c) => `<option value="${esc(c)}">`).join('')}</datalist>
+    <div class="opt" style="margin-top:8px">${['Visit', 'Phone'].map((x) => `<button type="button" data-ofsrc="${x}" class="${O.src === x ? 'on' : ''}">${x === 'Visit' ? 'Shop visit' : 'Phone call'}</button>`).join('')}</div>
+    <input id="ofQ" type="search" value="${esc(O.q)}" placeholder="🔍 Search product" aria-label="Search product" autocomplete="off" style="width:100%;margin-top:10px">
+    <div style="display:flex;gap:6px;margin-top:8px">${chip('SSL', 'Sri Sudarshan Links')}${chip('AE', 'Ammana')}</div></div>${list}
+    <div style="position:sticky;bottom:8px;z-index:5"><button id="ofRev" class="btn b-blue" style="width:100%;min-height:52px;font-size:16px;box-shadow:0 4px 14px rgba(0,0,0,.18)">${n ? '✓ ' + n + ' product' + (n === 1 ? '' : 's') + ' – check and send' : 'Add products to the order'}</button></div>`;
+}
+function ofBind() {
+  const O = ofState(); if (!S.ocat) return;
+  const setV = (k, f, v) => { const x = O.sel[k] || (O.sel[k] = {}); x[f] = Math.max(0, Math.round(+v || 0)); const i = document.querySelector('[data-ofi="' + CSS.escape(k) + '"][data-f="' + f + '"]'); if (i) i.value = x[f] || ''; const n = ofCount(), r = $('#ofRev'); if (r) r.textContent = n ? '✓ ' + n + ' product' + (n === 1 ? '' : 's') + ' – check and send' : 'Add products to the order'; };
+  document.querySelectorAll('[data-ofp]').forEach((b) => (b.onclick = () => { const k = b.dataset.ofp, f = b.dataset.f; setV(k, f, ((O.sel[k] || {})[f] || 0) + 1); }));
+  document.querySelectorAll('[data-ofm]').forEach((b) => (b.onclick = () => { const k = b.dataset.ofm, f = b.dataset.f; setV(k, f, ((O.sel[k] || {})[f] || 0) - 1); }));
+  document.querySelectorAll('[data-ofi]').forEach((i) => (i.onchange = () => setV(i.dataset.ofi, i.dataset.f, i.value)));
+  document.querySelectorAll('[data-ofb]').forEach((b) => (b.onclick = () => { O.open = O.open === b.dataset.ofb ? '' : b.dataset.ofb; render(); }));
+  document.querySelectorAll('[data-ofco]').forEach((b) => (b.onclick = () => { O.co = b.dataset.ofco; O.open = ''; render(); }));
+  document.querySelectorAll('[data-ofsrc]').forEach((b) => (b.onclick = () => { O.src = b.dataset.ofsrc; render(); }));
+  const c = $('#ofC'); if (c) c.onchange = () => { O.cust = c.value.trim(); O.last = {}; if (O.cust) call('orderLast', S.token, O.cust).then((L) => { if (O.cust === c.value.trim()) { O.last = L || {}; render(); } }).catch(() => {}); };
+  const q = $('#ofQ'); if (q) q.oninput = () => { O.q = q.value; const pos = q.selectionStart; render(); const nq = $('#ofQ'); if (nq) { nq.focus(); try { nq.setSelectionRange(pos, pos); } catch (e) {} } };
+  if ($('#ofRev')) $('#ofRev').onclick = () => { if (c) O.cust = c.value.trim(); if (!O.cust) { toast('Pick the shop first', true); if (c) c.focus(); return; } if (!ofCount()) return toast('Add at least one product', true); O.review = 1; render(); window.scrollTo(0, 0); };
+  if ($('#ofBack')) $('#ofBack').onclick = () => { O.note = $('#ofNote').value; O.review = 0; render(); };
+  if ($('#ofSend')) $('#ofSend').onclick = async (e) => {
+    O.note = $('#ofNote').value.trim(); const f = $('#ofPh').files[0], byK = {};
+    S.ocat.brands.forEach((b) => b.items.forEach((it) => { byK[ofKey(b.co, it[0])] = { co: b.co, p: it[0], m: it[1], pc: it[2] }; }));
+    const lines = Object.keys(O.sel).filter((k) => byK[k] && (O.sel[k].c || O.sel[k].p)).map((k) => { const b = byK[k], x = O.sel[k]; return { p: b.p, co: b.co, m: b.m, q: ofPcs(x, b.pc) || (+x.c || 0) }; });
+    e.target.disabled = true; toast('Sending order…');
+    try { const photo = f ? await shrink(f) : ''; const r = await call('sendOrderForm', S.token, { cust: O.cust, src: O.src, note: O.note, photo, lines });
+      S.po = r; S.ui.of = null; toast(r.made > 1 ? 'Order sent – 2 POs (SSL + Ammana)' : 'Order sent'); render(); window.scrollTo(0, 0); }
+    catch (er) { fail(er); e.target.disabled = false; }
+  };
+}
 function newpoView() {
   if (!S.po) return '<div class="card mut">Loading…</div>';
-  const mine = S.po.pos.slice(0, 15), t = S.po.today;
-  return poFormView(false) + `<div class="card"><h2>Orders I sent</h2>${mine.map((p) => `<div style="padding:8px 0;border-bottom:1px solid #EEF1F5"><div class="row"><b>${esc(p.cust)}</b><span class="tag ${PO_ST[p.st][1]}">${PO_ST[p.st][0]}</span></div><div class="mut">${esc(p.received)} · ${p.lines.length} item${p.lines.length === 1 ? '' : 's'} · last date ${dd(p.last)}</div></div>`).join('') || '<p class="mut">None yet.</p>'}</div>`;
+  const mine = S.po.pos.slice(0, 15), t = S.po.today, mode = S.ui.npMode || 'form';
+  const tabs = `<div style="display:flex;gap:6px;margin-bottom:10px"><button type="button" data-npm="form" class="pill ${mode === 'form' ? 'on' : ''}">📋 Order form</button><button type="button" data-npm="photo" class="pill ${mode === 'photo' ? 'on' : ''}">📷 Photo of order</button></div>`;
+  return tabs + (mode === 'form' ? orderFormView() : poFormView(false)) + `<div class="card"><h2>Orders I sent</h2>${mine.map((p) => `<div style="padding:8px 0;border-bottom:1px solid #EEF1F5"><div class="row"><b>${esc(p.cust)}</b><span class="tag ${PO_ST[p.st][1]}">${PO_ST[p.st][0]}</span></div><div class="mut">${esc(p.received)} · ${p.lines.length} item${p.lines.length === 1 ? '' : 's'} · last date ${dd(p.last)}</div></div>`).join('') || '<p class="mut">None yet.</p>'}</div>`;
 }
-bind.newpo = () => { if (!S.po) { poLoad(); return; } poBindForm(false); };
+bind.newpo = () => { if (!S.po) { poLoad(); return; } document.querySelectorAll('[data-npm]').forEach((b) => (b.onclick = () => { S.ui.npMode = b.dataset.npm; render(); })); if ((S.ui.npMode || 'form') === 'form') ofBind(); else poBindForm(false); };
 
 /* ---------------- 15 Dec 2026: phone storage queue (works without network, like the Staff app) ---------------- */
 const RQ = (() => {
