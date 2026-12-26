@@ -360,15 +360,18 @@ function readyView() {
       </div></div>`;
   }).join('');
 }
+/* 26 Dec 2026 (owner): columns as in Busy's sales grid - Item, Qty, Unit, Selling price. Unit = Nos for now (owner will give the units later).
+   Items Busy keeps by the box (Idori 80s): qty in boxes and price per box. */
 function rbCopyText(p) {
-  return p.lines.map((l) => [l.busy || ('?? ' + l.p), l.q, l.r || ''].join('\t')).join('\n');
+  return p.lines.map((l) => { const bx = +l.box > 1 ? +l.box : 1, q = bx > 1 ? Math.round((+l.q / bx) * 100) / 100 : l.q, r = l.r ? Math.round(+l.r * bx * 100) / 100 : '';
+    return [l.busy || ('?? ' + l.p), q, 'Nos', r].join('\t'); }).join('\r\n');
 }
 bind.ready = () => {
   document.querySelectorAll('[data-rbcopy]').forEach((b) => (b.onclick = () => {
     const p = S.rb.pos.find((x) => x.id === b.dataset.rbcopy); if (!p) return;
     const txt = rbCopyText(p);
     const show = () => { S.ui = Object.assign(S.ui || {}, { rbCopy: p.id }); render(); const t = $('#rbtxt'); if (t) { t.focus(); t.select(); } };
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(() => { toast('Copied ' + p.lines.length + ' lines: item, pcs, rate'); show(); }, show); else show();
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(() => { toast('Copied ' + p.lines.length + ' lines: item, qty, unit, price'); show(); }, show); else show();
   }));
   document.querySelectorAll('[data-rbdone]').forEach((b) => (b.onclick = () => {
     let id = b.dataset.rbdone, inp = document.querySelector('[data-rbbill="' + id + '"]'), v = String((inp && inp.value) || '').trim().toUpperCase();
@@ -807,7 +810,7 @@ function visitView(s, hm) {
     ${sugBlock(s.party)}
     <div class="fsec">Record the visit (GPS is saved with it)</div>
     <div class="fact">${ACT.map(([x, l, bg, fg]) => x === 'order' && blockOrder ? '<button disabled style="background:#E4E8EE;color:#6B7A90;border:0">Order blocked (hold)</button>' : `<button data-kind="${x}" class="${k === x ? 'sel' : ''}" style="background:${bg};color:${fg};border:${bg === '#fff' ? '1px solid #CBD3DE' : '0'}">${l}</button>`).join('')}</div>
-    ${k === 'order' ? `<label for="vph" style="display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:10px 0 0;min-height:50px;border:1px dashed #9DBEE6;background:#F6F9FE;border-radius:10px;font-weight:600;color:#1B5FD6;cursor:pointer">📷 ${U.vph ? 'Retake the order photo' : 'Take a photo of the order'}</label><input id="vph" type="file" accept="image/\*" capture="environment" style="display:none">${U.vph ? `<div style="display:flex;gap:10px;align-items:center;margin-top:8px"><img src="${U.vph.url}" alt="Order photo" style="width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid #DDE2EA"><span style="flex:1;font-size:14px;color:#1E6B3A"><b>Photo ready.</b> It goes to the office when you tap Save visit.</span><button class="link" id="vphX">Remove</button></div>` : ''}` : ''}
+    ${k === 'order' ? `<button type="button" id="vof" style="width:100%;margin:10px 0 0;min-height:54px;border:0;border-radius:10px;font-weight:700;font-size:16px;background:${U.vofDone ? '#E3F6EA' : '#1B5FD6'};color:${U.vofDone ? '#1E6B3A' : '#fff'}">${U.vofDone ? '✓ Order form sent – ' + U.vofDone + ' product' + (U.vofDone === 1 ? '' : 's') : '📋 Fill the order form'}</button>${U.vofDone ? '' : '<div class="mut" style="text-align:center;margin:6px 0 -4px;font-size:13px">or only a photo of the shop\'s order:</div>'}` : ''}${k === 'order' && !U.vofDone ? `<label for="vph" style="display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:10px 0 0;min-height:50px;border:1px dashed #9DBEE6;background:#F6F9FE;border-radius:10px;font-weight:600;color:#1B5FD6;cursor:pointer">📷 ${U.vph ? 'Retake the order photo' : 'Take a photo of the order'}</label><input id="vph" type="file" accept="image/\*" capture="environment" style="display:none">${U.vph ? `<div style="display:flex;gap:10px;align-items:center;margin-top:8px"><img src="${U.vph.url}" alt="Order photo" style="width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid #DDE2EA"><span style="flex:1;font-size:14px;color:#1E6B3A"><b>Photo ready.</b> It goes to the office when you tap Save visit.</span><button class="link" id="vphX">Remove</button></div>` : ''}` : ''}
     ${k === 'paid' ? `<label class="f" for="vb">Bill no(s).</label><input id="vb" type="text" style="width:100%" placeholder="SSL-9xxx"><label class="f">Mode</label><div class="opt">${['Cash', 'Cheque', 'UPI / NEFT'].map((m) => `<button data-pm="${m}" class="${U.pm === m ? 'on' : ''}">${m}</button>`).join('')}</div><label class="f" for="va">Amount (₹)</label><input id="va" type="number" inputmode="decimal" style="width:100%">` : ''}
     <label class="f" for="vn" style="font-size:14px">Note (optional)</label><div class="opt" style="margin-bottom:6px">${[['office', 'Office to do'], ['me', 'Remind me next visit']].map(([v, l]) => `<button type="button" data-nf="${v}" class="${(U.nf || 'office') === v ? 'on' : ''}">${l}</button>`).join('')}</div><textarea id="vn" rows="3" placeholder="${(U.nf || 'office') === 'me' ? 'e.g. Ask about the new Mogu flavours' : 'e.g. Send Mogu PO by mail / NEFT details'}" style="width:100%;border-radius:12px"></textarea>
     <button class="btn b-green full" style="margin-top:12px;min-height:52px;border-radius:12px;font-size:16px" id="vsave" ${k ? '' : 'disabled'}>${k ? 'Save visit' : 'Pick what happened, then save'}</button></div>`;
@@ -825,13 +828,17 @@ bind.plan = () => {
   if ($('#vphX')) $('#vphX').onclick = () => { const n = $('#vn') ? $('#vn').value : ''; URL.revokeObjectURL(U.vph.url); U.vph = null; render(); if ($('#vn')) $('#vn').value = n; };
   document.querySelectorAll('[data-nf]').forEach((b) => (b.onclick = () => { const n = $('#vn') ? $('#vn').value : ''; U.nf = b.dataset.nf; render(); if ($('#vn')) $('#vn').value = n; }));   /* 23 Dec 2026 */
   document.querySelectorAll('[data-pm]').forEach((b) => (b.onclick = () => { U.pm = b.dataset.pm; document.querySelectorAll('[data-pm]').forEach((x) => x.classList.toggle('on', x === b)); }));
+  /* 26 Dec 2026 (owner): Order taken -> the digital order form for this shop; back here after sending */
+  if ($('#vof')) $('#vof').onclick = () => { const day = S.data.plan.days[U.day || 0], s = U.sel === 'other' ? { party: U.other } : day.stops[U.sel]; if (!s || !s.party) return toast('Pick the shop', true);
+    S.ui.of = { cust: s.party, src: 'Visit', co: 'SSL', open: '', q: '', sel: {}, last: {}, note: '', review: 0, back: 'plan' }; S.ui.npMode = 'form'; S.tab = 'newpo'; render(); window.scrollTo(0, 0);
+    call('orderLast', S.token, s.party).then((L) => { if (S.ui.of && S.ui.of.cust === s.party) { S.ui.of.last = L || {}; render(); } }).catch(() => {}); };
   if ($('#vsave')) $('#vsave').onclick = async () => {
     const day = S.data.plan.days[U.day || 0], s = U.sel === 'other' ? { party: U.other } : day.stops[U.sel];
     $('#vsave').disabled = true; toast('Saving with GPS…'); const g = await gps();
-    try { if (U.kind === 'order' && U.vph && !U.vph.sent) { toast('Sending the order photo…'); S.po = await call('savePO', S.token, { cust: s.party, src: 'Visit', lines: [], note: $('#vn').value.trim(), photo: await shrink(U.vph.f) }); U.vph.sent = 1; }
+    try { if (U.kind === 'order' && U.vph && !U.vph.sent && !U.vofDone) { toast('Sending the order photo…'); S.po = await call('savePO', S.token, { cust: s.party, src: 'Visit', lines: [], note: $('#vn').value.trim(), photo: await shrink(U.vph.f) }); U.vph.sent = 1; }
       await call('recordVisit', S.token, { party: s.party, kind: U.kind, bills: $('#vb') ? $('#vb').value.trim() : '', pay: U.kind === 'paid' ? (U.pm || '') : '', amount: $('#va') ? $('#va').value : 0, note: $('#vn').value.trim(), noteFor: U.nf || 'office', ...g }, S.as);
       { const k = String(s.party).toLowerCase().replace(/[^a-z0-9]/g, ''), M = S.data.myNotes || (S.data.myNotes = {}), nt = $('#vn').value.trim(); delete M[k]; if (nt && U.nf === 'me') M[k] = [{ t: nt, d: 'today' }]; }
-      U.done = U.done || {}; if (U.sel !== 'other') U.done[(U.day || 0) + ':' + U.sel] = U.kind; const ph = U.kind === 'order' && U.vph; if (U.vph) URL.revokeObjectURL(U.vph.url); U.vph = null; U.sel = null; toast(ph ? 'Visit saved · order photo sent to office' : 'Visit saved'); render(); } catch (e) { fail(e); $('#vsave').disabled = false; }
+      U.done = U.done || {}; if (U.sel !== 'other') U.done[(U.day || 0) + ':' + U.sel] = U.kind; const ph = U.kind === 'order' && (U.vph || U.vofDone); if (U.vph) URL.revokeObjectURL(U.vph.url); U.vph = null; U.sel = null; U.vofDone = 0; toast(ph ? 'Visit saved · order sent to office' : 'Visit saved'); render(); } catch (e) { fail(e); $('#vsave').disabled = false; }
   };
 };
 
@@ -1524,7 +1531,7 @@ function orderFormView() {
     list = `<div class="card"><p class="mut" style="margin:0 0 4px">${hits.length} match${hits.length === 1 ? '' : 'es'} for "${esc(O.q.trim())}"</p>${hits.slice(0, 60).map(([b, it]) => prow(b, it)).join('')}</div>`; }
   else list = brands.map((b) => { const on = O.open === b.co + '|' + b.brand, cnt = b.items.filter((it) => { const x = O.sel[ofKey(b.co, it[0])]; return x && (x.c || x.p); }).length;
     return `<div class="card" style="padding:0;overflow:hidden"><button type="button" data-ofb="${esc(b.co + '|' + b.brand)}" style="display:flex;justify-content:space-between;align-items:center;width:100%;padding:14px;background:${on ? '#EEF3FB' : '#fff'};border:0;font:inherit;text-align:left"><span><b>${esc(b.brand)}</b> <span class="mut" style="font-size:13px">· ${b.items.length} products</span>${cnt ? ` <span class="tag t-ok">${cnt} added</span>` : ''}</span><span>${on ? '▾' : '▸'}</span></button>${on ? '<div style="padding:0 12px 6px">' + b.items.map((it) => prow(b, it)).join('') + '</div>' : ''}</div>`; }).join('');
-  return `<div class="card"><h2 style="margin:0 0 8px">🛒 New order</h2><label class="f" for="ofC">Shop</label><input id="ofC" list="ofCl" value="${esc(O.cust)}" placeholder="Start typing the shop name" style="width:100%"><datalist id="ofCl">${custs.map((c) => `<option value="${esc(c)}">`).join('')}</datalist>
+  return (O.back ? '<button class="btn b-plain" id="ofHome" style="margin-bottom:10px">‹ Back to the shop</button>' : '') + `<div class="card"><h2 style="margin:0 0 8px">🛒 New order</h2><label class="f" for="ofC">Shop</label><input id="ofC" list="ofCl" value="${esc(O.cust)}" placeholder="Start typing the shop name" style="width:100%"><datalist id="ofCl">${custs.map((c) => `<option value="${esc(c)}">`).join('')}</datalist>
     <div class="opt" style="margin-top:8px">${['Visit', 'Phone'].map((x) => `<button type="button" data-ofsrc="${x}" class="${O.src === x ? 'on' : ''}">${x === 'Visit' ? 'Shop visit' : 'Phone call'}</button>`).join('')}</div>
     <input id="ofQ" type="search" value="${esc(O.q)}" placeholder="🔍 Search product" aria-label="Search product" autocomplete="off" style="width:100%;margin-top:10px">
     <div style="display:flex;gap:6px;margin-top:8px">${chip('SSL', 'Sri Sudarshan Links')}${chip('AE', 'Ammana')}</div></div>${list}
@@ -1542,6 +1549,7 @@ function ofBind() {
   const c = $('#ofC'); if (c) c.onchange = () => { O.cust = c.value.trim(); O.last = {}; if (O.cust) call('orderLast', S.token, O.cust).then((L) => { if (O.cust === c.value.trim()) { O.last = L || {}; render(); } }).catch(() => {}); };
   const q = $('#ofQ'); if (q) q.oninput = () => { O.q = q.value; const pos = q.selectionStart; render(); const nq = $('#ofQ'); if (nq) { nq.focus(); try { nq.setSelectionRange(pos, pos); } catch (e) {} } };
   if ($('#ofRev')) $('#ofRev').onclick = () => { if (c) O.cust = c.value.trim(); if (!O.cust) { toast('Pick the shop first', true); if (c) c.focus(); return; } if (!ofCount()) return toast('Add at least one product', true); O.review = 1; render(); window.scrollTo(0, 0); };
+  if ($('#ofHome')) $('#ofHome').onclick = () => { const b = O.back; S.ui.of = null; S.tab = b; render(); window.scrollTo(0, 0); };
   if ($('#ofBack')) $('#ofBack').onclick = () => { O.note = $('#ofNote').value; O.review = 0; render(); };
   if ($('#ofSend')) $('#ofSend').onclick = async (e) => {
     O.note = $('#ofNote').value.trim(); const f = $('#ofPh').files[0], byK = {};
@@ -1549,7 +1557,8 @@ function ofBind() {
     const lines = Object.keys(O.sel).filter((k) => byK[k] && (O.sel[k].c || O.sel[k].p)).map((k) => { const b = byK[k], x = O.sel[k]; return { p: b.p, co: b.co, m: b.m, q: ofPcs(x, b.pc) || (+x.c || 0) }; });
     e.target.disabled = true; toast('Sending order…');
     try { const photo = f ? await shrink(f) : ''; const r = await call('sendOrderForm', S.token, { cust: O.cust, src: O.src, note: O.note, photo, lines });
-      S.po = r; S.ui.of = null; toast(r.made > 1 ? 'Order sent – 2 POs (SSL + Ammana)' : 'Order sent'); render(); window.scrollTo(0, 0); }
+      const back = O.back, nn = lines.length; S.po = r; S.ui.of = null; toast(r.made > 1 ? 'Order sent – 2 POs (SSL + Ammana)' : 'Order sent');
+      if (back) { S.ui.vofDone = nn; S.ui.kind = 'order'; S.tab = back; } render(); window.scrollTo(0, 0); }
     catch (er) { fail(er); e.target.disabled = false; }
   };
 }
